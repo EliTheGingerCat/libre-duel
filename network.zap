@@ -30,6 +30,8 @@ type action_result = struct {
 -- negative ids are studio test players, so this can't be an unsigned int
 type user_id = f64
 
+type username = string.utf8(3..20)
+
 -- HttpService:GenerateGUID(false), the exact format is checked on the server
 type guild_id = string.utf8(36)
 
@@ -618,4 +620,14 @@ event player_profile_changed = {
 	type: Reliable,
 	call: ManySync,
 	data: (),
+}
+
+------------------------------------------------------------------------------------------------------------------------
+-- badges
+------------------------------------------------------------------------------------------------------------------------
+
+funct get_player_badges = {
+	call: Async,
+	args: username,
+	rets: string.utf8[]
 }

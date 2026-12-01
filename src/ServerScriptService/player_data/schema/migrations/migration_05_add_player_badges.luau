@@ -5,7 +5,7 @@ const badge_defs = require(ReplicatedStorage.shared.badges.badge_defs)
 const add_player_profile_fields = require(ServerScriptService.player_data.schema.migrations.migration_04_add_player_profile_fields)
 
 export type with_player_badges = add_player_profile_fields.with_player_profile_fields & {
-	badges: { badge_defs.badge_id }, -- seconds
+	badges: { badge_defs.badge_id },
 }
 
 const function add_player_badges(data: add_player_profile_fields.with_player_profile_fields): with_player_badges

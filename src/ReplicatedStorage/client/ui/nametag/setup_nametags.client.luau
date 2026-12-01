@@ -3,6 +3,7 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const nametag = require(script.Parent.nametag)
 const React = require(ReplicatedStorage.Packages.react)
 const ReactRoblox = require(ReplicatedStorage.Packages["react-roblox"])
+const get_player_badges = require(ReplicatedStorage.client.badges.get_player_badges)
 const registry = require(ReplicatedStorage.shared.entity.registry)
 
 const create_element = React.createElement
@@ -38,6 +39,7 @@ const function on_character_added(character: Model, entity: registry.entity): ()
 				name = if player then player.DisplayName else registry.get_name(entity),
 				colour = if team then team.TeamColor.Color else Color3.fromRGB(255, 255, 255),
 				extra_text = `♥ {math.round(humanoid.Health)}`,
+				badges = if player then get_player_badges(player) else {}
 			}),
 			head
 		))

@@ -267,6 +267,9 @@ if not RunService:IsRunning() then
 		guild_state = table.freeze({
 			set_callback = noop
 		}),
+		get_player_badges = table.freeze({
+			call = noop
+		}),
 		game_is_active = table.freeze({
 			set_callback = noop
 		}),
@@ -312,16 +315,6 @@ assert(reliable:IsA("RemoteEvent"), "Expected LIBRE_DUEL_RELIABLE to be a Remote
 
 local unreliable = { remotes:WaitForChild("LIBRE_DUEL_UNRELIABLE_0") }
 assert(unreliable[1]:IsA("UnreliableRemoteEvent"), "Expected LIBRE_DUEL_UNRELIABLE_0 to be an UnreliableRemoteEvent")
-export type user_id = (number)
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
-export type network_inventory_slot = ({
-	["kind"]: "empty",
-} | {
-	["kind"]: "item",
-	["item_id"]: (string),
-	["amount"]: (number),
-	["data"]: ((unknown)),
-})
 export type mode_stats = ({
 	["wins"]: (number),
 	["goals"]: (number),
@@ -329,7 +322,20 @@ export type mode_stats = ({
 	["losses"]: (number),
 	["deaths"]: (number),
 })
-export type guild_id = (string)
+export type network_inventory = ({ ({
+	["kind"]: "empty",
+} | {
+	["kind"]: "item",
+	["item_id"]: (string),
+	["amount"]: (number),
+	["data"]: ((unknown)),
+}) })
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
+})
+export type username = (string)
+export type user_id = (number)
 export type rank_point = ({
 	["time"]: (number),
 	["rank"]: (number),
@@ -379,22 +385,7 @@ export type guild_snapshot = ({
 		["rank"]: (number),
 	}) }),
 })
-export type network_inventory = ({ ({
-	["kind"]: "empty",
-} | {
-	["kind"]: "item",
-	["item_id"]: (string),
-	["amount"]: (number),
-	["data"]: ((unknown)),
-}) })
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
-})
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 export type guild_info_input = ({
 	["name"]: (string),
 	["tag"]: (string),
@@ -403,9 +394,22 @@ export type guild_info_input = ({
 	["banner"]: (string),
 	["discord_invite"]: (string),
 })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
+})
+export type guild_id = (string)
+export type network_inventory_slot = ({
+	["kind"]: "empty",
+} | {
+	["kind"]: "item",
+	["item_id"]: (string),
+	["amount"]: (number),
+	["data"]: ((unknown)),
 })
 
 local function send_events()
@@ -424,8 +428,8 @@ end
 
 RunService.Heartbeat:Connect(send_events)
 
-local reliable_events = table.create(42)
-local reliable_event_queue: { [number]: { any } } = table.create(42)
+local reliable_events = table.create(43)
+local reliable_event_queue: { [number]: { any } } = table.create(43)
 local unreliable_events = table.create(1)
 local unreliable_event_queue: { [number]: { any } } = table.create(1)
 local function_call_id = 0
@@ -468,6 +472,7 @@ reliable_event_queue[28] = table.create(255)
 reliable_event_queue[31] = table.create(255)
 reliable_event_queue[21] = table.create(255)
 reliable_event_queue[29] = table.create(255)
+reliable_event_queue[42] = table.create(255)
 reliable_event_queue[38] = table.create(255)
 reliable_event_queue[37] = table.create(255)
 reliable_event_queue[39] = table.create(255)
@@ -1202,6 +1207,24 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				task.spawn(thread, value)
 			end
 			reliable_event_queue[29][call_id] = nil
+		elseif id == 42 then -- get_player_badges
+			local call_id = buffer.readu8(incoming_buff, read(1))
+			local value
+			local len_52 = buffer.readu16(incoming_buff, read(2))
+			value = table.create(len_52)
+			for i_12 = 1, len_52 do
+				local val_14
+				local len_53 = buffer.readu16(incoming_buff, read(2))
+				val_14 = buffer.readstring(incoming_buff, read(len_53), len_53)
+				assert(utf8.len(val_14) ~= nil, "value is not valid utf-8")
+				value[i_12] = val_14
+			end
+			local thread = reliable_event_queue[42][call_id]
+			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
+			if thread then
+				task.spawn(thread, value)
+			end
+			reliable_event_queue[42][call_id] = nil
 		elseif id == 38 then -- fetch_player_profile
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
@@ -1215,27 +1238,27 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 					value["first_joined"] = nil
 				end
 				value["last_online"] = buffer.readf64(incoming_buff, read(8))
-				local len_52 = buffer.readu16(incoming_buff, read(2))
-				value["banner"] = buffer.readstring(incoming_buff, read(len_52), len_52)
-				local len_53 = buffer.readu16(incoming_buff, read(2))
-				value["bio"] = buffer.readstring(incoming_buff, read(len_53), len_53)
+				local len_54 = buffer.readu16(incoming_buff, read(2))
+				value["banner"] = buffer.readstring(incoming_buff, read(len_54), len_54)
+				local len_55 = buffer.readu16(incoming_buff, read(2))
+				value["bio"] = buffer.readstring(incoming_buff, read(len_55), len_55)
 				value["playtime"] = buffer.readf64(incoming_buff, read(8))
 				value["stats"] = {  }
 				if not bit32.btest(bool_26, 0b0000000000000100) then
 					for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
 						local key_3
-						local val_14
-						local len_54 = buffer.readu8(incoming_buff, read(1))
-						assert(len_54 <= 128, "value is more than 128!")
-						key_3 = buffer.readstring(incoming_buff, read(len_54), len_54)
+						local val_15
+						local len_56 = buffer.readu8(incoming_buff, read(1))
+						assert(len_56 <= 128, "value is more than 128!")
+						key_3 = buffer.readstring(incoming_buff, read(len_56), len_56)
 						assert(utf8.len(key_3) ~= nil, "value is not valid utf-8")
-						val_14 = {  }
-						val_14["wins"] = buffer.readu32(incoming_buff, read(4))
-						val_14["goals"] = buffer.readu32(incoming_buff, read(4))
-						val_14["kills"] = buffer.readu32(incoming_buff, read(4))
-						val_14["losses"] = buffer.readu32(incoming_buff, read(4))
-						val_14["deaths"] = buffer.readu32(incoming_buff, read(4))
-						value["stats"][key_3] = val_14
+						val_15 = {  }
+						val_15["wins"] = buffer.readu32(incoming_buff, read(4))
+						val_15["goals"] = buffer.readu32(incoming_buff, read(4))
+						val_15["kills"] = buffer.readu32(incoming_buff, read(4))
+						val_15["losses"] = buffer.readu32(incoming_buff, read(4))
+						val_15["deaths"] = buffer.readu32(incoming_buff, read(4))
+						value["stats"][key_3] = val_15
 					end
 				end
 				if bit32.btest(bool_26, 0b0000000000001000) then
@@ -1243,23 +1266,23 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				else
 					value["rank"] = nil
 				end
-				local len_55 = buffer.readu16(incoming_buff, read(2))
-				value["rank_history"] = table.create(len_55)
-				for i_12 = 1, len_55 do
-					local val_15
-					val_15 = {  }
-					val_15["time"] = buffer.readf64(incoming_buff, read(8))
-					val_15["rank"] = buffer.readu32(incoming_buff, read(4))
-					value["rank_history"][i_12] = val_15
+				local len_57 = buffer.readu16(incoming_buff, read(2))
+				value["rank_history"] = table.create(len_57)
+				for i_13 = 1, len_57 do
+					local val_16
+					val_16 = {  }
+					val_16["time"] = buffer.readf64(incoming_buff, read(8))
+					val_16["rank"] = buffer.readu32(incoming_buff, read(4))
+					value["rank_history"][i_13] = val_16
 				end
 				if bit32.btest(bool_26, 0b0000000000010000) then
 					value["guild"] = {  }
-					local len_56 = buffer.readu16(incoming_buff, read(2))
-					value["guild"]["id"] = buffer.readstring(incoming_buff, read(len_56), len_56)
-					local len_57 = buffer.readu16(incoming_buff, read(2))
-					value["guild"]["name"] = buffer.readstring(incoming_buff, read(len_57), len_57)
 					local len_58 = buffer.readu16(incoming_buff, read(2))
-					value["guild"]["tag"] = buffer.readstring(incoming_buff, read(len_58), len_58)
+					value["guild"]["id"] = buffer.readstring(incoming_buff, read(len_58), len_58)
+					local len_59 = buffer.readu16(incoming_buff, read(2))
+					value["guild"]["name"] = buffer.readstring(incoming_buff, read(len_59), len_59)
+					local len_60 = buffer.readu16(incoming_buff, read(2))
+					value["guild"]["tag"] = buffer.readstring(incoming_buff, read(len_60), len_60)
 				else
 					value["guild"] = nil
 				end
@@ -1278,87 +1301,87 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			local bool_27 = buffer.readu8(incoming_buff, read(1))
 			if bit32.btest(bool_27, 0b0000000000000001) then
 				value = {  }
-				local len_59 = buffer.readu16(incoming_buff, read(2))
-				value["id"] = buffer.readstring(incoming_buff, read(len_59), len_59)
+				local len_61 = buffer.readu16(incoming_buff, read(2))
+				value["id"] = buffer.readstring(incoming_buff, read(len_61), len_61)
 				value["owner_id"] = buffer.readf64(incoming_buff, read(8))
 				value["created"] = buffer.readf64(incoming_buff, read(8))
-				local len_60 = buffer.readu16(incoming_buff, read(2))
-				value["name"] = buffer.readstring(incoming_buff, read(len_60), len_60)
-				local len_61 = buffer.readu16(incoming_buff, read(2))
-				value["tag"] = buffer.readstring(incoming_buff, read(len_61), len_61)
 				local len_62 = buffer.readu16(incoming_buff, read(2))
-				value["description"] = buffer.readstring(incoming_buff, read(len_62), len_62)
+				value["name"] = buffer.readstring(incoming_buff, read(len_62), len_62)
 				local len_63 = buffer.readu16(incoming_buff, read(2))
-				value["icon"] = buffer.readstring(incoming_buff, read(len_63), len_63)
+				value["tag"] = buffer.readstring(incoming_buff, read(len_63), len_63)
 				local len_64 = buffer.readu16(incoming_buff, read(2))
-				value["banner"] = buffer.readstring(incoming_buff, read(len_64), len_64)
+				value["description"] = buffer.readstring(incoming_buff, read(len_64), len_64)
 				local len_65 = buffer.readu16(incoming_buff, read(2))
-				value["discord_invite"] = buffer.readstring(incoming_buff, read(len_65), len_65)
+				value["icon"] = buffer.readstring(incoming_buff, read(len_65), len_65)
 				local len_66 = buffer.readu16(incoming_buff, read(2))
-				value["members"] = table.create(len_66)
-				for i_13 = 1, len_66 do
+				value["banner"] = buffer.readstring(incoming_buff, read(len_66), len_66)
+				local len_67 = buffer.readu16(incoming_buff, read(2))
+				value["discord_invite"] = buffer.readstring(incoming_buff, read(len_67), len_67)
+				local len_68 = buffer.readu16(incoming_buff, read(2))
+				value["members"] = table.create(len_68)
+				for i_14 = 1, len_68 do
 					local bool_28 = buffer.readu8(incoming_buff, read(1))
-					local val_16
-					val_16 = {  }
-					val_16["user_id"] = buffer.readf64(incoming_buff, read(8))
-					val_16["joined"] = buffer.readf64(incoming_buff, read(8))
-					local len_67 = buffer.readu16(incoming_buff, read(2))
-					val_16["banner"] = buffer.readstring(incoming_buff, read(len_67), len_67)
-					val_16["playtime"] = buffer.readf64(incoming_buff, read(8))
-					val_16["stats"] = {  }
+					local val_17
+					val_17 = {  }
+					val_17["user_id"] = buffer.readf64(incoming_buff, read(8))
+					val_17["joined"] = buffer.readf64(incoming_buff, read(8))
+					local len_69 = buffer.readu16(incoming_buff, read(2))
+					val_17["banner"] = buffer.readstring(incoming_buff, read(len_69), len_69)
+					val_17["playtime"] = buffer.readf64(incoming_buff, read(8))
+					val_17["stats"] = {  }
 					if not bit32.btest(bool_28, 0b0000000000000001) then
 						for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
 							local key_4
-							local val_17
-							local len_68 = buffer.readu8(incoming_buff, read(1))
-							assert(len_68 <= 128, "value is more than 128!")
-							key_4 = buffer.readstring(incoming_buff, read(len_68), len_68)
+							local val_18
+							local len_70 = buffer.readu8(incoming_buff, read(1))
+							assert(len_70 <= 128, "value is more than 128!")
+							key_4 = buffer.readstring(incoming_buff, read(len_70), len_70)
 							assert(utf8.len(key_4) ~= nil, "value is not valid utf-8")
-							val_17 = {  }
-							val_17["wins"] = buffer.readu32(incoming_buff, read(4))
-							val_17["goals"] = buffer.readu32(incoming_buff, read(4))
-							val_17["kills"] = buffer.readu32(incoming_buff, read(4))
-							val_17["losses"] = buffer.readu32(incoming_buff, read(4))
-							val_17["deaths"] = buffer.readu32(incoming_buff, read(4))
-							val_16["stats"][key_4] = val_17
+							val_18 = {  }
+							val_18["wins"] = buffer.readu32(incoming_buff, read(4))
+							val_18["goals"] = buffer.readu32(incoming_buff, read(4))
+							val_18["kills"] = buffer.readu32(incoming_buff, read(4))
+							val_18["losses"] = buffer.readu32(incoming_buff, read(4))
+							val_18["deaths"] = buffer.readu32(incoming_buff, read(4))
+							val_17["stats"][key_4] = val_18
 						end
 					end
-					value["members"][i_13] = val_16
+					value["members"][i_14] = val_17
 				end
-				local len_69 = buffer.readu16(incoming_buff, read(2))
-				value["banned"] = table.create(len_69)
-				for i_14 = 1, len_69 do
-					local val_18
-					val_18 = {  }
-					val_18["user_id"] = buffer.readf64(incoming_buff, read(8))
-					val_18["banned_at"] = buffer.readf64(incoming_buff, read(8))
-					value["banned"][i_14] = val_18
-				end
-				local len_70 = buffer.readu16(incoming_buff, read(2))
-				value["outgoing_invites"] = table.create(len_70)
-				for i_15 = 1, len_70 do
+				local len_71 = buffer.readu16(incoming_buff, read(2))
+				value["banned"] = table.create(len_71)
+				for i_15 = 1, len_71 do
 					local val_19
 					val_19 = {  }
 					val_19["user_id"] = buffer.readf64(incoming_buff, read(8))
-					val_19["invited_at"] = buffer.readf64(incoming_buff, read(8))
-					value["outgoing_invites"][i_15] = val_19
+					val_19["banned_at"] = buffer.readf64(incoming_buff, read(8))
+					value["banned"][i_15] = val_19
+				end
+				local len_72 = buffer.readu16(incoming_buff, read(2))
+				value["outgoing_invites"] = table.create(len_72)
+				for i_16 = 1, len_72 do
+					local val_20
+					val_20 = {  }
+					val_20["user_id"] = buffer.readf64(incoming_buff, read(8))
+					val_20["invited_at"] = buffer.readf64(incoming_buff, read(8))
+					value["outgoing_invites"][i_16] = val_20
 				end
 				value["totals"] = {  }
 				if not bit32.btest(bool_27, 0b0000000000000010) then
 					for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
 						local key_5
-						local val_20
-						local len_71 = buffer.readu8(incoming_buff, read(1))
-						assert(len_71 <= 128, "value is more than 128!")
-						key_5 = buffer.readstring(incoming_buff, read(len_71), len_71)
+						local val_21
+						local len_73 = buffer.readu8(incoming_buff, read(1))
+						assert(len_73 <= 128, "value is more than 128!")
+						key_5 = buffer.readstring(incoming_buff, read(len_73), len_73)
 						assert(utf8.len(key_5) ~= nil, "value is not valid utf-8")
-						val_20 = {  }
-						val_20["wins"] = buffer.readu32(incoming_buff, read(4))
-						val_20["goals"] = buffer.readu32(incoming_buff, read(4))
-						val_20["kills"] = buffer.readu32(incoming_buff, read(4))
-						val_20["losses"] = buffer.readu32(incoming_buff, read(4))
-						val_20["deaths"] = buffer.readu32(incoming_buff, read(4))
-						value["totals"][key_5] = val_20
+						val_21 = {  }
+						val_21["wins"] = buffer.readu32(incoming_buff, read(4))
+						val_21["goals"] = buffer.readu32(incoming_buff, read(4))
+						val_21["kills"] = buffer.readu32(incoming_buff, read(4))
+						val_21["losses"] = buffer.readu32(incoming_buff, read(4))
+						val_21["deaths"] = buffer.readu32(incoming_buff, read(4))
+						value["totals"][key_5] = val_21
 					end
 				end
 				value["total_playtime"] = buffer.readf64(incoming_buff, read(8))
@@ -1367,14 +1390,14 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				else
 					value["rank"] = nil
 				end
-				local len_72 = buffer.readu16(incoming_buff, read(2))
-				value["rank_history"] = table.create(len_72)
-				for i_16 = 1, len_72 do
-					local val_21
-					val_21 = {  }
-					val_21["time"] = buffer.readf64(incoming_buff, read(8))
-					val_21["rank"] = buffer.readu32(incoming_buff, read(4))
-					value["rank_history"][i_16] = val_21
+				local len_74 = buffer.readu16(incoming_buff, read(2))
+				value["rank_history"] = table.create(len_74)
+				for i_17 = 1, len_74 do
+					local val_22
+					val_22 = {  }
+					val_22["time"] = buffer.readf64(incoming_buff, read(8))
+					val_22["rank"] = buffer.readu32(incoming_buff, read(4))
+					value["rank_history"][i_17] = val_22
 				end
 			else
 				value = nil
@@ -1392,8 +1415,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_29, 0b0000000000000001)
 			if bit32.btest(bool_29, 0b0000000000000010) then
-				local len_73 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_73), len_73)
+				local len_75 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_75), len_75)
 			else
 				value["error"] = nil
 			end
@@ -1410,8 +1433,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_30, 0b0000000000000001)
 			if bit32.btest(bool_30, 0b0000000000000010) then
-				local len_74 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_74), len_74)
+				local len_76 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_76), len_76)
 			else
 				value["error"] = nil
 			end
@@ -1428,8 +1451,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_31, 0b0000000000000001)
 			if bit32.btest(bool_31, 0b0000000000000010) then
-				local len_75 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_75), len_75)
+				local len_77 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_77), len_77)
 			else
 				value["error"] = nil
 			end
@@ -1446,8 +1469,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_32, 0b0000000000000001)
 			if bit32.btest(bool_32, 0b0000000000000010) then
-				local len_76 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_76), len_76)
+				local len_78 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_78), len_78)
 			else
 				value["error"] = nil
 			end
@@ -1464,8 +1487,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_33, 0b0000000000000001)
 			if bit32.btest(bool_33, 0b0000000000000010) then
-				local len_77 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_77), len_77)
+				local len_79 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_79), len_79)
 			else
 				value["error"] = nil
 			end
@@ -1482,8 +1505,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_34, 0b0000000000000001)
 			if bit32.btest(bool_34, 0b0000000000000010) then
-				local len_78 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_78), len_78)
+				local len_80 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_80), len_80)
 			else
 				value["error"] = nil
 			end
@@ -1500,8 +1523,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_35, 0b0000000000000001)
 			if bit32.btest(bool_35, 0b0000000000000010) then
-				local len_79 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_79), len_79)
+				local len_81 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_81), len_81)
 			else
 				value["error"] = nil
 			end
@@ -1518,8 +1541,8 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			value = {  }
 			value["ok"] = bit32.btest(bool_36, 0b0000000000000001)
 			if bit32.btest(bool_36, 0b0000000000000010) then
-				local len_80 = buffer.readu16(incoming_buff, read(2))
-				value["error"] = buffer.readstring(incoming_buff, read(len_80), len_80)
+				local len_82 = buffer.readu16(incoming_buff, read(2))
+				value["error"] = buffer.readstring(incoming_buff, read(len_82), len_82)
 			else
 				value["error"] = nil
 			end
@@ -1797,13 +1820,13 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 30)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_81 = #value
-			assert(len_81 <= 40000, "value is more than 40000!")
+			local len_83 = #value
+			assert(len_83 <= 40000, "value is more than 40000!")
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_81)
-			alloc(len_81)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_81)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_83)
+			alloc(len_83)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_83)
 			reliable_event_queue[36][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -1847,29 +1870,29 @@ local returns = {
 				buffer.writeu8(outgoing_buff, outgoing_apos, button_index)
 			end
 			local len_pos_1
-			local len_82 = 0
+			local len_84 = 0
 			for k_1, v_1 in text_input_values do
-				if len_82 == 0 then
+				if len_84 == 0 then
 					len_pos_1 = alloc(2)
 				end
-				len_82 = len_82 + 1
-				local len_83 = #k_1
-				assert(len_83 <= 800, "value is more than 800!")
+				len_84 = len_84 + 1
+				local len_85 = #k_1
+				assert(len_85 <= 800, "value is more than 800!")
 				assert(utf8.len(k_1) ~= nil, "value is not valid utf-8")
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_83)
-				alloc(len_83)
-				buffer.writestring(outgoing_buff, outgoing_apos, k_1, len_83)
-				local len_84 = #v_1
-				assert(len_84 <= 800, "value is more than 800!")
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_85)
+				alloc(len_85)
+				buffer.writestring(outgoing_buff, outgoing_apos, k_1, len_85)
+				local len_86 = #v_1
+				assert(len_86 <= 800, "value is more than 800!")
 				assert(utf8.len(v_1) ~= nil, "value is not valid utf-8")
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_84)
-				alloc(len_84)
-				buffer.writestring(outgoing_buff, outgoing_apos, v_1, len_84)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_86)
+				alloc(len_86)
+				buffer.writestring(outgoing_buff, outgoing_apos, v_1, len_86)
 			end
 			if len_pos_1 then
-				buffer.writeu16(outgoing_buff, len_pos_1, len_82 - 1)
+				buffer.writeu16(outgoing_buff, len_pos_1, len_84 - 1)
 			else
 				bool_39 = bit32.bor(bool_39, 0b0000000000000010)
 			end
@@ -2214,21 +2237,21 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, value["direction"].Y)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, value["direction"].Z)
-			local len_85 = #value["render_times"]
-			assert(len_85 <= 32, "value is more than 32!")
+			local len_87 = #value["render_times"]
+			assert(len_87 <= 32, "value is more than 32!")
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, len_85)
-			for i_17 = 1, len_85 do
+			buffer.writeu8(outgoing_buff, outgoing_apos, len_87)
+			for i_18 = 1, len_87 do
 				local bool_46 = 0
 				local bool_46_pos_1 = alloc(1)
-				local val_22 = value["render_times"][i_17]
-				if val_22["player"] ~= nil then
+				local val_23 = value["render_times"][i_18]
+				if val_23["player"] ~= nil then
 					bool_46 = bit32.bor(bool_46, 0b0000000000000001)
-					assert(val_22["player"]:IsA("Player"), "received instance is not of the Player class!")
-					table.insert(outgoing_inst, val_22["player"])
+					assert(val_23["player"]:IsA("Player"), "received instance is not of the Player class!")
+					table.insert(outgoing_inst, val_23["player"])
 				end
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_22["time"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_23["time"])
 				buffer.writeu8(outgoing_buff, bool_46_pos_1, bool_46)
 			end
 		end,
@@ -2340,13 +2363,13 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_86 = #value
-			assert(len_86 <= 128, "value is more than 128!")
+			local len_88 = #value
+			assert(len_88 <= 128, "value is more than 128!")
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, len_86)
-			alloc(len_86)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_86)
+			buffer.writeu8(outgoing_buff, outgoing_apos, len_88)
+			alloc(len_88)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_88)
 			reliable_event_queue[21][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -2449,6 +2472,30 @@ local returns = {
 			return function()
 				reliable_events[16] = nil
 			end
+		end,
+	},
+	get_player_badges = {
+		call = function(value: (string)): (({ (string) }))
+			function_call_id += 1
+			function_call_id %= 256
+			if reliable_event_queue[42][function_call_id] then
+				function_call_id -= 1
+				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
+			end
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 36)
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
+			local len_89 = #value
+			assert(len_89 >= 3, "value is less than 3!")
+			assert(len_89 <= 80, "value is more than 80!")
+			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, len_89 - 3)
+			alloc(len_89)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_89)
+			reliable_event_queue[42][function_call_id] = coroutine.running()
+			return coroutine.yield()
 		end,
 	},
 	game_is_active = {
@@ -2562,14 +2609,14 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 31)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_87 = #value
-			assert(len_87 >= 36, "value is less than 36!")
-			assert(len_87 <= 144, "value is more than 144!")
+			local len_90 = #value
+			assert(len_90 >= 36, "value is less than 36!")
+			assert(len_90 <= 144, "value is more than 144!")
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, len_87 - 36)
-			alloc(len_87)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_87)
+			buffer.writeu8(outgoing_buff, outgoing_apos, len_90 - 36)
+			alloc(len_90)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_90)
 			reliable_event_queue[37][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -2589,13 +2636,13 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 33)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_88 = #value
-			assert(len_88 <= 8000, "value is more than 8000!")
+			local len_91 = #value
+			assert(len_91 <= 8000, "value is more than 8000!")
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_88)
-			alloc(len_88)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_88)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_91)
+			alloc(len_91)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_91)
 			reliable_event_queue[39][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -2626,63 +2673,63 @@ local returns = {
 			local bool_47_pos_1 = alloc(1)
 			if value["name"] ~= nil then
 				bool_47 = bit32.bor(bool_47, 0b0000000000000001)
-				local len_89 = #value["name"]
-				assert(len_89 <= 40000, "value is more than 40000!")
-				assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_89)
-				alloc(len_89)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_89)
-			end
-			if value["tag"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000000010)
-				local len_90 = #value["tag"]
-				assert(len_90 <= 40000, "value is more than 40000!")
-				assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_90)
-				alloc(len_90)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_90)
-			end
-			if value["description"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000000100)
-				local len_91 = #value["description"]
-				assert(len_91 <= 40000, "value is more than 40000!")
-				assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_91)
-				alloc(len_91)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_91)
-			end
-			if value["icon"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000001000)
-				local len_92 = #value["icon"]
+				local len_92 = #value["name"]
 				assert(len_92 <= 40000, "value is more than 40000!")
-				assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
+				assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_92)
 				alloc(len_92)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_92)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_92)
 			end
-			if value["banner"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000010000)
-				local len_93 = #value["banner"]
+			if value["tag"] ~= nil then
+				bool_47 = bit32.bor(bool_47, 0b0000000000000010)
+				local len_93 = #value["tag"]
 				assert(len_93 <= 40000, "value is more than 40000!")
-				assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
+				assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_93)
 				alloc(len_93)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_93)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_93)
 			end
-			if value["discord_invite"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000100000)
-				local len_94 = #value["discord_invite"]
+			if value["description"] ~= nil then
+				bool_47 = bit32.bor(bool_47, 0b0000000000000100)
+				local len_94 = #value["description"]
 				assert(len_94 <= 40000, "value is more than 40000!")
-				assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
+				assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_94)
 				alloc(len_94)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_94)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_94)
+			end
+			if value["icon"] ~= nil then
+				bool_47 = bit32.bor(bool_47, 0b0000000000001000)
+				local len_95 = #value["icon"]
+				assert(len_95 <= 40000, "value is more than 40000!")
+				assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_95)
+				alloc(len_95)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_95)
+			end
+			if value["banner"] ~= nil then
+				bool_47 = bit32.bor(bool_47, 0b0000000000010000)
+				local len_96 = #value["banner"]
+				assert(len_96 <= 40000, "value is more than 40000!")
+				assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_96)
+				alloc(len_96)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_96)
+			end
+			if value["discord_invite"] ~= nil then
+				bool_47 = bit32.bor(bool_47, 0b0000000000100000)
+				local len_97 = #value["discord_invite"]
+				assert(len_97 <= 40000, "value is more than 40000!")
+				assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_97)
+				alloc(len_97)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_97)
 			end
 			buffer.writeu8(outgoing_buff, bool_47_pos_1, bool_47)
 			reliable_event_queue[25][function_call_id] = coroutine.running()
@@ -2723,14 +2770,14 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 29)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_95 = #value
-			assert(len_95 >= 36, "value is less than 36!")
-			assert(len_95 <= 144, "value is more than 144!")
+			local len_98 = #value
+			assert(len_98 >= 36, "value is less than 36!")
+			assert(len_98 <= 144, "value is more than 144!")
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, len_95 - 36)
-			alloc(len_95)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_95)
+			buffer.writeu8(outgoing_buff, outgoing_apos, len_98 - 36)
+			alloc(len_98)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_98)
 			reliable_event_queue[35][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -2763,48 +2810,48 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_96 = #value["name"]
-			assert(len_96 <= 40000, "value is more than 40000!")
-			assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
-			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_96)
-			alloc(len_96)
-			buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_96)
-			local len_97 = #value["tag"]
-			assert(len_97 <= 40000, "value is more than 40000!")
-			assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
-			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_97)
-			alloc(len_97)
-			buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_97)
-			local len_98 = #value["description"]
-			assert(len_98 <= 40000, "value is more than 40000!")
-			assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
-			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_98)
-			alloc(len_98)
-			buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_98)
-			local len_99 = #value["icon"]
+			local len_99 = #value["name"]
 			assert(len_99 <= 40000, "value is more than 40000!")
-			assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
+			assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_99)
 			alloc(len_99)
-			buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_99)
-			local len_100 = #value["banner"]
+			buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_99)
+			local len_100 = #value["tag"]
 			assert(len_100 <= 40000, "value is more than 40000!")
-			assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
+			assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_100)
 			alloc(len_100)
-			buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_100)
-			local len_101 = #value["discord_invite"]
+			buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_100)
+			local len_101 = #value["description"]
 			assert(len_101 <= 40000, "value is more than 40000!")
-			assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
+			assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_101)
 			alloc(len_101)
-			buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_101)
+			buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_101)
+			local len_102 = #value["icon"]
+			assert(len_102 <= 40000, "value is more than 40000!")
+			assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
+			alloc(2)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_102)
+			alloc(len_102)
+			buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_102)
+			local len_103 = #value["banner"]
+			assert(len_103 <= 40000, "value is more than 40000!")
+			assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
+			alloc(2)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_103)
+			alloc(len_103)
+			buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_103)
+			local len_104 = #value["discord_invite"]
+			assert(len_104 <= 40000, "value is more than 40000!")
+			assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
+			alloc(2)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_104)
+			alloc(len_104)
+			buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_104)
 			reliable_event_queue[24][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -2866,14 +2913,14 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 28)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_102 = #value
-			assert(len_102 >= 36, "value is less than 36!")
-			assert(len_102 <= 144, "value is more than 144!")
+			local len_105 = #value
+			assert(len_105 >= 36, "value is less than 36!")
+			assert(len_105 <= 144, "value is more than 144!")
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, len_102 - 36)
-			alloc(len_102)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_102)
+			buffer.writeu8(outgoing_buff, outgoing_apos, len_105 - 36)
+			alloc(len_105)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_105)
 			reliable_event_queue[34][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,

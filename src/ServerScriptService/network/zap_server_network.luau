@@ -345,6 +345,9 @@ if not RunService:IsRunning() then
 			fire_list = noop,
 			fire_set = noop
 		}),
+		get_player_badges = table.freeze({
+			set_callback = noop
+		}),
 		game_is_active = table.freeze({
 			fire = noop,
 			fire_all = noop,
@@ -429,16 +432,6 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	player_map[player] = nil
 end)
-export type user_id = (number)
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
-export type network_inventory_slot = ({
-	["kind"]: "empty",
-} | {
-	["kind"]: "item",
-	["item_id"]: (string),
-	["amount"]: (number),
-	["data"]: ((unknown)),
-})
 export type mode_stats = ({
 	["wins"]: (number),
 	["goals"]: (number),
@@ -446,7 +439,20 @@ export type mode_stats = ({
 	["losses"]: (number),
 	["deaths"]: (number),
 })
-export type guild_id = (string)
+export type network_inventory = ({ ({
+	["kind"]: "empty",
+} | {
+	["kind"]: "item",
+	["item_id"]: (string),
+	["amount"]: (number),
+	["data"]: ((unknown)),
+}) })
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
+})
+export type username = (string)
+export type user_id = (number)
 export type rank_point = ({
 	["time"]: (number),
 	["rank"]: (number),
@@ -496,22 +502,7 @@ export type guild_snapshot = ({
 		["rank"]: (number),
 	}) }),
 })
-export type network_inventory = ({ ({
-	["kind"]: "empty",
-} | {
-	["kind"]: "item",
-	["item_id"]: (string),
-	["amount"]: (number),
-	["data"]: ((unknown)),
-}) })
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
-})
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 export type guild_info_input = ({
 	["name"]: (string),
 	["tag"]: (string),
@@ -520,9 +511,22 @@ export type guild_info_input = ({
 	["banner"]: (string),
 	["discord_invite"]: (string),
 })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
+})
+export type guild_id = (string)
+export type network_inventory_slot = ({
+	["kind"]: "empty",
+} | {
+	["kind"]: "item",
+	["item_id"]: (string),
+	["amount"]: (number),
+	["data"]: ((unknown)),
 })
 
 local function send_events()
@@ -543,7 +547,7 @@ end
 
 RunService.Heartbeat:Connect(send_events)
 
-local reliable_events = table.create(36)
+local reliable_events = table.create(37)
 local unreliable_events = table.create(1)
 reliable.OnServerEvent:Connect(function(player, buff, inst)
 	incoming_buff = buff
@@ -1083,6 +1087,37 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
+		elseif id == 36 then -- get_player_badges
+			local call_id = buffer.readu8(buff, read(1))
+			local value
+			local len_17 = buffer.readu8(incoming_buff, read(1)) + 3
+			assert(len_17 >= 3, "value is less than 3!")
+			assert(len_17 <= 80, "value is more than 80!")
+			value = buffer.readstring(incoming_buff, read(len_17), len_17)
+			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
+			if reliable_events[36] then
+				task.spawn(function(player_2, call_id_2, value_1)
+					local ret_1 = reliable_events[36](player_2, value_1)
+					load_player(player_2)
+					alloc(1)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 42)
+					alloc(1)
+					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
+					local len_18 = #ret_1
+					alloc(2)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_18)
+					for i_3 = 1, len_18 do
+						local val_4 = ret_1[i_3]
+						local len_19 = #val_4
+						assert(utf8.len(val_4) ~= nil, "value is not valid utf-8")
+						alloc(2)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_19)
+						alloc(len_19)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_4, len_19)
+					end
+					player_map[player_2] = save()
+				end, player, call_id, value)
+			end
 		elseif id == 32 then -- fetch_player_profile
 			local call_id = buffer.readu8(buff, read(1))
 			local value
@@ -1108,32 +1143,32 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 						end
 						alloc(8)
 						buffer.writef64(outgoing_buff, outgoing_apos, ret_1["last_online"])
-						local len_17 = #ret_1["banner"]
+						local len_20 = #ret_1["banner"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_17)
-						alloc(len_17)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["banner"], len_17)
-						local len_18 = #ret_1["bio"]
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_20)
+						alloc(len_20)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["banner"], len_20)
+						local len_21 = #ret_1["bio"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_18)
-						alloc(len_18)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["bio"], len_18)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_21)
+						alloc(len_21)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["bio"], len_21)
 						alloc(8)
 						buffer.writef64(outgoing_buff, outgoing_apos, ret_1["playtime"])
 						local len_pos_1
-						local len_19 = 0
+						local len_22 = 0
 						for k_1, v_1 in ret_1["stats"] do
-							if len_19 == 0 then
+							if len_22 == 0 then
 								len_pos_1 = alloc(2)
 							end
-							len_19 = len_19 + 1
-							local len_20 = #k_1
-							assert(len_20 <= 128, "value is more than 128!")
+							len_22 = len_22 + 1
+							local len_23 = #k_1
+							assert(len_23 <= 128, "value is more than 128!")
 							assert(utf8.len(k_1) ~= nil, "value is not valid utf-8")
 							alloc(1)
-							buffer.writeu8(outgoing_buff, outgoing_apos, len_20)
-							alloc(len_20)
-							buffer.writestring(outgoing_buff, outgoing_apos, k_1, len_20)
+							buffer.writeu8(outgoing_buff, outgoing_apos, len_23)
+							alloc(len_23)
+							buffer.writestring(outgoing_buff, outgoing_apos, k_1, len_23)
 							alloc(4)
 							buffer.writeu32(outgoing_buff, outgoing_apos, v_1["wins"])
 							alloc(4)
@@ -1146,7 +1181,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							buffer.writeu32(outgoing_buff, outgoing_apos, v_1["deaths"])
 						end
 						if len_pos_1 then
-							buffer.writeu16(outgoing_buff, len_pos_1, len_19 - 1)
+							buffer.writeu16(outgoing_buff, len_pos_1, len_22 - 1)
 						else
 							bool_23 = bit32.bor(bool_23, 0b0000000000000100)
 						end
@@ -1155,33 +1190,33 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							alloc(4)
 							buffer.writeu32(outgoing_buff, outgoing_apos, ret_1["rank"])
 						end
-						local len_21 = #ret_1["rank_history"]
+						local len_24 = #ret_1["rank_history"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_21)
-						for i_3 = 1, len_21 do
-							local val_4 = ret_1["rank_history"][i_3]
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_24)
+						for i_4 = 1, len_24 do
+							local val_5 = ret_1["rank_history"][i_4]
 							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_4["time"])
+							buffer.writef64(outgoing_buff, outgoing_apos, val_5["time"])
 							alloc(4)
-							buffer.writeu32(outgoing_buff, outgoing_apos, val_4["rank"])
+							buffer.writeu32(outgoing_buff, outgoing_apos, val_5["rank"])
 						end
 						if ret_1["guild"] ~= nil then
 							bool_23 = bit32.bor(bool_23, 0b0000000000010000)
-							local len_22 = #ret_1["guild"]["id"]
+							local len_25 = #ret_1["guild"]["id"]
 							alloc(2)
-							buffer.writeu16(outgoing_buff, outgoing_apos, len_22)
-							alloc(len_22)
-							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["id"], len_22)
-							local len_23 = #ret_1["guild"]["name"]
+							buffer.writeu16(outgoing_buff, outgoing_apos, len_25)
+							alloc(len_25)
+							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["id"], len_25)
+							local len_26 = #ret_1["guild"]["name"]
 							alloc(2)
-							buffer.writeu16(outgoing_buff, outgoing_apos, len_23)
-							alloc(len_23)
-							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["name"], len_23)
-							local len_24 = #ret_1["guild"]["tag"]
+							buffer.writeu16(outgoing_buff, outgoing_apos, len_26)
+							alloc(len_26)
+							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["name"], len_26)
+							local len_27 = #ret_1["guild"]["tag"]
 							alloc(2)
-							buffer.writeu16(outgoing_buff, outgoing_apos, len_24)
-							alloc(len_24)
-							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["tag"], len_24)
+							buffer.writeu16(outgoing_buff, outgoing_apos, len_27)
+							alloc(len_27)
+							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["tag"], len_27)
 						end
 					end
 					buffer.writeu8(outgoing_buff, bool_23_pos_1, bool_23)
@@ -1191,10 +1226,10 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 		elseif id == 31 then -- fetch_guild_info
 			local call_id = buffer.readu8(buff, read(1))
 			local value
-			local len_25 = buffer.readu8(incoming_buff, read(1)) + 36
-			assert(len_25 >= 36, "value is less than 36!")
-			assert(len_25 <= 144, "value is more than 144!")
-			value = buffer.readstring(incoming_buff, read(len_25), len_25)
+			local len_28 = buffer.readu8(incoming_buff, read(1)) + 36
+			assert(len_28 >= 36, "value is less than 36!")
+			assert(len_28 <= 144, "value is more than 144!")
+			value = buffer.readstring(incoming_buff, read(len_28), len_28)
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			if reliable_events[31] then
 				task.spawn(function(player_2, call_id_2, value_1)
@@ -1208,77 +1243,77 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local bool_24_pos_1 = alloc(1)
 					if ret_1 ~= nil then
 						bool_24 = bit32.bor(bool_24, 0b0000000000000001)
-						local len_26 = #ret_1["id"]
+						local len_29 = #ret_1["id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_26)
-						alloc(len_26)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["id"], len_26)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_29)
+						alloc(len_29)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["id"], len_29)
 						alloc(8)
 						buffer.writef64(outgoing_buff, outgoing_apos, ret_1["owner_id"])
 						alloc(8)
 						buffer.writef64(outgoing_buff, outgoing_apos, ret_1["created"])
-						local len_27 = #ret_1["name"]
-						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_27)
-						alloc(len_27)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["name"], len_27)
-						local len_28 = #ret_1["tag"]
-						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_28)
-						alloc(len_28)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["tag"], len_28)
-						local len_29 = #ret_1["description"]
-						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_29)
-						alloc(len_29)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["description"], len_29)
-						local len_30 = #ret_1["icon"]
+						local len_30 = #ret_1["name"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_30)
 						alloc(len_30)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["icon"], len_30)
-						local len_31 = #ret_1["banner"]
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["name"], len_30)
+						local len_31 = #ret_1["tag"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_31)
 						alloc(len_31)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["banner"], len_31)
-						local len_32 = #ret_1["discord_invite"]
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["tag"], len_31)
+						local len_32 = #ret_1["description"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_32)
 						alloc(len_32)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["discord_invite"], len_32)
-						local len_33 = #ret_1["members"]
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["description"], len_32)
+						local len_33 = #ret_1["icon"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_33)
-						for i_4 = 1, len_33 do
+						alloc(len_33)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["icon"], len_33)
+						local len_34 = #ret_1["banner"]
+						alloc(2)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_34)
+						alloc(len_34)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["banner"], len_34)
+						local len_35 = #ret_1["discord_invite"]
+						alloc(2)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_35)
+						alloc(len_35)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["discord_invite"], len_35)
+						local len_36 = #ret_1["members"]
+						alloc(2)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_36)
+						for i_5 = 1, len_36 do
 							local bool_25 = 0
 							local bool_25_pos_1 = alloc(1)
-							local val_5 = ret_1["members"][i_4]
+							local val_6 = ret_1["members"][i_5]
 							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_5["user_id"])
+							buffer.writef64(outgoing_buff, outgoing_apos, val_6["user_id"])
 							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_5["joined"])
-							local len_34 = #val_5["banner"]
+							buffer.writef64(outgoing_buff, outgoing_apos, val_6["joined"])
+							local len_37 = #val_6["banner"]
 							alloc(2)
-							buffer.writeu16(outgoing_buff, outgoing_apos, len_34)
-							alloc(len_34)
-							buffer.writestring(outgoing_buff, outgoing_apos, val_5["banner"], len_34)
+							buffer.writeu16(outgoing_buff, outgoing_apos, len_37)
+							alloc(len_37)
+							buffer.writestring(outgoing_buff, outgoing_apos, val_6["banner"], len_37)
 							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_5["playtime"])
+							buffer.writef64(outgoing_buff, outgoing_apos, val_6["playtime"])
 							local len_pos_2
-							local len_35 = 0
-							for k_2, v_2 in val_5["stats"] do
-								if len_35 == 0 then
+							local len_38 = 0
+							for k_2, v_2 in val_6["stats"] do
+								if len_38 == 0 then
 									len_pos_2 = alloc(2)
 								end
-								len_35 = len_35 + 1
-								local len_36 = #k_2
-								assert(len_36 <= 128, "value is more than 128!")
+								len_38 = len_38 + 1
+								local len_39 = #k_2
+								assert(len_39 <= 128, "value is more than 128!")
 								assert(utf8.len(k_2) ~= nil, "value is not valid utf-8")
 								alloc(1)
-								buffer.writeu8(outgoing_buff, outgoing_apos, len_36)
-								alloc(len_36)
-								buffer.writestring(outgoing_buff, outgoing_apos, k_2, len_36)
+								buffer.writeu8(outgoing_buff, outgoing_apos, len_39)
+								alloc(len_39)
+								buffer.writestring(outgoing_buff, outgoing_apos, k_2, len_39)
 								alloc(4)
 								buffer.writeu32(outgoing_buff, outgoing_apos, v_2["wins"])
 								alloc(4)
@@ -1291,46 +1326,46 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 								buffer.writeu32(outgoing_buff, outgoing_apos, v_2["deaths"])
 							end
 							if len_pos_2 then
-								buffer.writeu16(outgoing_buff, len_pos_2, len_35 - 1)
+								buffer.writeu16(outgoing_buff, len_pos_2, len_38 - 1)
 							else
 								bool_25 = bit32.bor(bool_25, 0b0000000000000001)
 							end
 							buffer.writeu8(outgoing_buff, bool_25_pos_1, bool_25)
 						end
-						local len_37 = #ret_1["banned"]
+						local len_40 = #ret_1["banned"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_37)
-						for i_5 = 1, len_37 do
-							local val_6 = ret_1["banned"][i_5]
-							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_6["user_id"])
-							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_6["banned_at"])
-						end
-						local len_38 = #ret_1["outgoing_invites"]
-						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_38)
-						for i_6 = 1, len_38 do
-							local val_7 = ret_1["outgoing_invites"][i_6]
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_40)
+						for i_6 = 1, len_40 do
+							local val_7 = ret_1["banned"][i_6]
 							alloc(8)
 							buffer.writef64(outgoing_buff, outgoing_apos, val_7["user_id"])
 							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_7["invited_at"])
+							buffer.writef64(outgoing_buff, outgoing_apos, val_7["banned_at"])
+						end
+						local len_41 = #ret_1["outgoing_invites"]
+						alloc(2)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_41)
+						for i_7 = 1, len_41 do
+							local val_8 = ret_1["outgoing_invites"][i_7]
+							alloc(8)
+							buffer.writef64(outgoing_buff, outgoing_apos, val_8["user_id"])
+							alloc(8)
+							buffer.writef64(outgoing_buff, outgoing_apos, val_8["invited_at"])
 						end
 						local len_pos_3
-						local len_39 = 0
+						local len_42 = 0
 						for k_3, v_3 in ret_1["totals"] do
-							if len_39 == 0 then
+							if len_42 == 0 then
 								len_pos_3 = alloc(2)
 							end
-							len_39 = len_39 + 1
-							local len_40 = #k_3
-							assert(len_40 <= 128, "value is more than 128!")
+							len_42 = len_42 + 1
+							local len_43 = #k_3
+							assert(len_43 <= 128, "value is more than 128!")
 							assert(utf8.len(k_3) ~= nil, "value is not valid utf-8")
 							alloc(1)
-							buffer.writeu8(outgoing_buff, outgoing_apos, len_40)
-							alloc(len_40)
-							buffer.writestring(outgoing_buff, outgoing_apos, k_3, len_40)
+							buffer.writeu8(outgoing_buff, outgoing_apos, len_43)
+							alloc(len_43)
+							buffer.writestring(outgoing_buff, outgoing_apos, k_3, len_43)
 							alloc(4)
 							buffer.writeu32(outgoing_buff, outgoing_apos, v_3["wins"])
 							alloc(4)
@@ -1343,7 +1378,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							buffer.writeu32(outgoing_buff, outgoing_apos, v_3["deaths"])
 						end
 						if len_pos_3 then
-							buffer.writeu16(outgoing_buff, len_pos_3, len_39 - 1)
+							buffer.writeu16(outgoing_buff, len_pos_3, len_42 - 1)
 						else
 							bool_24 = bit32.bor(bool_24, 0b0000000000000010)
 						end
@@ -1354,15 +1389,15 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							alloc(4)
 							buffer.writeu32(outgoing_buff, outgoing_apos, ret_1["rank"])
 						end
-						local len_41 = #ret_1["rank_history"]
+						local len_44 = #ret_1["rank_history"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_41)
-						for i_7 = 1, len_41 do
-							local val_8 = ret_1["rank_history"][i_7]
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_44)
+						for i_8 = 1, len_44 do
+							local val_9 = ret_1["rank_history"][i_8]
 							alloc(8)
-							buffer.writef64(outgoing_buff, outgoing_apos, val_8["time"])
+							buffer.writef64(outgoing_buff, outgoing_apos, val_9["time"])
 							alloc(4)
-							buffer.writeu32(outgoing_buff, outgoing_apos, val_8["rank"])
+							buffer.writeu32(outgoing_buff, outgoing_apos, val_9["rank"])
 						end
 					end
 					buffer.writeu8(outgoing_buff, bool_24_pos_1, bool_24)
@@ -1372,9 +1407,9 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 		elseif id == 33 then -- edit_player_bio
 			local call_id = buffer.readu8(buff, read(1))
 			local value
-			local len_42 = buffer.readu16(incoming_buff, read(2))
-			assert(len_42 <= 8000, "value is more than 8000!")
-			value = buffer.readstring(incoming_buff, read(len_42), len_42)
+			local len_45 = buffer.readu16(incoming_buff, read(2))
+			assert(len_45 <= 8000, "value is more than 8000!")
+			value = buffer.readstring(incoming_buff, read(len_45), len_45)
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			if reliable_events[33] then
 				task.spawn(function(player_2, call_id_2, value_1)
@@ -1391,11 +1426,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_26 = bit32.bor(bool_26, 0b0000000000000010)
-						local len_43 = #ret_1["error"]
+						local len_46 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_43)
-						alloc(len_43)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_43)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_46)
+						alloc(len_46)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_46)
 					end
 					buffer.writeu8(outgoing_buff, bool_26_pos_1, bool_26)
 					player_map[player_2] = save()
@@ -1407,49 +1442,49 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			local bool_27 = buffer.readu8(incoming_buff, read(1))
 			value = {  }
 			if bit32.btest(bool_27, 0b0000000000000001) then
-				local len_44 = buffer.readu16(incoming_buff, read(2))
-				assert(len_44 <= 40000, "value is more than 40000!")
-				value["name"] = buffer.readstring(incoming_buff, read(len_44), len_44)
+				local len_47 = buffer.readu16(incoming_buff, read(2))
+				assert(len_47 <= 40000, "value is more than 40000!")
+				value["name"] = buffer.readstring(incoming_buff, read(len_47), len_47)
 				assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
 			else
 				value["name"] = nil
 			end
 			if bit32.btest(bool_27, 0b0000000000000010) then
-				local len_45 = buffer.readu16(incoming_buff, read(2))
-				assert(len_45 <= 40000, "value is more than 40000!")
-				value["tag"] = buffer.readstring(incoming_buff, read(len_45), len_45)
+				local len_48 = buffer.readu16(incoming_buff, read(2))
+				assert(len_48 <= 40000, "value is more than 40000!")
+				value["tag"] = buffer.readstring(incoming_buff, read(len_48), len_48)
 				assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
 			else
 				value["tag"] = nil
 			end
 			if bit32.btest(bool_27, 0b0000000000000100) then
-				local len_46 = buffer.readu16(incoming_buff, read(2))
-				assert(len_46 <= 40000, "value is more than 40000!")
-				value["description"] = buffer.readstring(incoming_buff, read(len_46), len_46)
+				local len_49 = buffer.readu16(incoming_buff, read(2))
+				assert(len_49 <= 40000, "value is more than 40000!")
+				value["description"] = buffer.readstring(incoming_buff, read(len_49), len_49)
 				assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
 			else
 				value["description"] = nil
 			end
 			if bit32.btest(bool_27, 0b0000000000001000) then
-				local len_47 = buffer.readu16(incoming_buff, read(2))
-				assert(len_47 <= 40000, "value is more than 40000!")
-				value["icon"] = buffer.readstring(incoming_buff, read(len_47), len_47)
+				local len_50 = buffer.readu16(incoming_buff, read(2))
+				assert(len_50 <= 40000, "value is more than 40000!")
+				value["icon"] = buffer.readstring(incoming_buff, read(len_50), len_50)
 				assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
 			else
 				value["icon"] = nil
 			end
 			if bit32.btest(bool_27, 0b0000000000010000) then
-				local len_48 = buffer.readu16(incoming_buff, read(2))
-				assert(len_48 <= 40000, "value is more than 40000!")
-				value["banner"] = buffer.readstring(incoming_buff, read(len_48), len_48)
+				local len_51 = buffer.readu16(incoming_buff, read(2))
+				assert(len_51 <= 40000, "value is more than 40000!")
+				value["banner"] = buffer.readstring(incoming_buff, read(len_51), len_51)
 				assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
 			else
 				value["banner"] = nil
 			end
 			if bit32.btest(bool_27, 0b0000000000100000) then
-				local len_49 = buffer.readu16(incoming_buff, read(2))
-				assert(len_49 <= 40000, "value is more than 40000!")
-				value["discord_invite"] = buffer.readstring(incoming_buff, read(len_49), len_49)
+				local len_52 = buffer.readu16(incoming_buff, read(2))
+				assert(len_52 <= 40000, "value is more than 40000!")
+				value["discord_invite"] = buffer.readstring(incoming_buff, read(len_52), len_52)
 				assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
 			else
 				value["discord_invite"] = nil
@@ -1469,11 +1504,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_28 = bit32.bor(bool_28, 0b0000000000000010)
-						local len_50 = #ret_1["error"]
+						local len_53 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_50)
-						alloc(len_50)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_50)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_53)
+						alloc(len_53)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_53)
 					end
 					buffer.writeu8(outgoing_buff, bool_28_pos_1, bool_28)
 					player_map[player_2] = save()
@@ -1497,11 +1532,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_29 = bit32.bor(bool_29, 0b0000000000000010)
-						local len_51 = #ret_1["error"]
+						local len_54 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_51)
-						alloc(len_51)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_51)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_54)
+						alloc(len_54)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_54)
 					end
 					buffer.writeu8(outgoing_buff, bool_29_pos_1, bool_29)
 					player_map[player_2] = save()
@@ -1510,10 +1545,10 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 		elseif id == 29 then -- decline_guild_invite
 			local call_id = buffer.readu8(buff, read(1))
 			local value
-			local len_52 = buffer.readu8(incoming_buff, read(1)) + 36
-			assert(len_52 >= 36, "value is less than 36!")
-			assert(len_52 <= 144, "value is more than 144!")
-			value = buffer.readstring(incoming_buff, read(len_52), len_52)
+			local len_55 = buffer.readu8(incoming_buff, read(1)) + 36
+			assert(len_55 >= 36, "value is less than 36!")
+			assert(len_55 <= 144, "value is more than 144!")
+			value = buffer.readstring(incoming_buff, read(len_55), len_55)
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			if reliable_events[29] then
 				task.spawn(function(player_2, call_id_2, value_1)
@@ -1530,11 +1565,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_30 = bit32.bor(bool_30, 0b0000000000000010)
-						local len_53 = #ret_1["error"]
+						local len_56 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_53)
-						alloc(len_53)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_53)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_56)
+						alloc(len_56)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_56)
 					end
 					buffer.writeu8(outgoing_buff, bool_30_pos_1, bool_30)
 					player_map[player_2] = save()
@@ -1544,29 +1579,29 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			local call_id = buffer.readu8(buff, read(1))
 			local value
 			value = {  }
-			local len_54 = buffer.readu16(incoming_buff, read(2))
-			assert(len_54 <= 40000, "value is more than 40000!")
-			value["name"] = buffer.readstring(incoming_buff, read(len_54), len_54)
-			assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
-			local len_55 = buffer.readu16(incoming_buff, read(2))
-			assert(len_55 <= 40000, "value is more than 40000!")
-			value["tag"] = buffer.readstring(incoming_buff, read(len_55), len_55)
-			assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
-			local len_56 = buffer.readu16(incoming_buff, read(2))
-			assert(len_56 <= 40000, "value is more than 40000!")
-			value["description"] = buffer.readstring(incoming_buff, read(len_56), len_56)
-			assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
 			local len_57 = buffer.readu16(incoming_buff, read(2))
 			assert(len_57 <= 40000, "value is more than 40000!")
-			value["icon"] = buffer.readstring(incoming_buff, read(len_57), len_57)
-			assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
+			value["name"] = buffer.readstring(incoming_buff, read(len_57), len_57)
+			assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
 			local len_58 = buffer.readu16(incoming_buff, read(2))
 			assert(len_58 <= 40000, "value is more than 40000!")
-			value["banner"] = buffer.readstring(incoming_buff, read(len_58), len_58)
-			assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
+			value["tag"] = buffer.readstring(incoming_buff, read(len_58), len_58)
+			assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
 			local len_59 = buffer.readu16(incoming_buff, read(2))
 			assert(len_59 <= 40000, "value is more than 40000!")
-			value["discord_invite"] = buffer.readstring(incoming_buff, read(len_59), len_59)
+			value["description"] = buffer.readstring(incoming_buff, read(len_59), len_59)
+			assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
+			local len_60 = buffer.readu16(incoming_buff, read(2))
+			assert(len_60 <= 40000, "value is more than 40000!")
+			value["icon"] = buffer.readstring(incoming_buff, read(len_60), len_60)
+			assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
+			local len_61 = buffer.readu16(incoming_buff, read(2))
+			assert(len_61 <= 40000, "value is more than 40000!")
+			value["banner"] = buffer.readstring(incoming_buff, read(len_61), len_61)
+			assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
+			local len_62 = buffer.readu16(incoming_buff, read(2))
+			assert(len_62 <= 40000, "value is more than 40000!")
+			value["discord_invite"] = buffer.readstring(incoming_buff, read(len_62), len_62)
 			assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
 			if reliable_events[18] then
 				task.spawn(function(player_2, call_id_2, value_1)
@@ -1583,11 +1618,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_31 = bit32.bor(bool_31, 0b0000000000000010)
-						local len_60 = #ret_1["error"]
+						local len_63 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_60)
-						alloc(len_60)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_60)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_63)
+						alloc(len_63)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_63)
 					end
 					buffer.writeu8(outgoing_buff, bool_31_pos_1, bool_31)
 					player_map[player_2] = save()
@@ -1612,11 +1647,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_32 = bit32.bor(bool_32, 0b0000000000000010)
-						local len_61 = #ret_1["error"]
+						local len_64 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_61)
-						alloc(len_61)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_61)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_64)
+						alloc(len_64)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_64)
 					end
 					buffer.writeu8(outgoing_buff, bool_32_pos_1, bool_32)
 					player_map[player_2] = save()
@@ -1641,11 +1676,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_33 = bit32.bor(bool_33, 0b0000000000000010)
-						local len_62 = #ret_1["error"]
+						local len_65 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_62)
-						alloc(len_62)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_62)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_65)
+						alloc(len_65)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_65)
 					end
 					buffer.writeu8(outgoing_buff, bool_33_pos_1, bool_33)
 					player_map[player_2] = save()
@@ -1654,10 +1689,10 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 		elseif id == 28 then -- accept_guild_invite
 			local call_id = buffer.readu8(buff, read(1))
 			local value
-			local len_63 = buffer.readu8(incoming_buff, read(1)) + 36
-			assert(len_63 >= 36, "value is less than 36!")
-			assert(len_63 <= 144, "value is more than 144!")
-			value = buffer.readstring(incoming_buff, read(len_63), len_63)
+			local len_66 = buffer.readu8(incoming_buff, read(1)) + 36
+			assert(len_66 >= 36, "value is less than 36!")
+			assert(len_66 <= 144, "value is more than 144!")
+			value = buffer.readstring(incoming_buff, read(len_66), len_66)
 			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
 			if reliable_events[28] then
 				task.spawn(function(player_2, call_id_2, value_1)
@@ -1674,11 +1709,11 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					end
 					if ret_1["error"] ~= nil then
 						bool_34 = bit32.bor(bool_34, 0b0000000000000010)
-						local len_64 = #ret_1["error"]
+						local len_67 = #ret_1["error"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_64)
-						alloc(len_64)
-						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_64)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_67)
+						alloc(len_67)
+						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_67)
 					end
 					buffer.writeu8(outgoing_buff, bool_34_pos_1, bool_34)
 					player_map[player_2] = save()
@@ -1735,28 +1770,28 @@ local returns = {
 			end
 			if value["inventory"] ~= nil then
 				bool_36 = bit32.bor(bool_36, 0b0000000000000010)
-				local len_65 = #value["inventory"]
-				assert(len_65 <= 64, "value is more than 64!")
+				local len_68 = #value["inventory"]
+				assert(len_68 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_65)
-				for i_8 = 1, len_65 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_68)
+				for i_9 = 1, len_68 do
 					local bool_37 = 0
 					local bool_37_pos_1 = alloc(1)
-					local val_9 = value["inventory"][i_8]
-					if val_9["kind"] == "empty" then
+					local val_10 = value["inventory"][i_9]
+					if val_10["kind"] == "empty" then
 						bool_37 = bit32.bor(bool_37, 0b0000000000000001)
-					elseif val_9["kind"] == "item" then
+					elseif val_10["kind"] == "item" then
 						local _
-						local len_66 = #val_9["item_id"]
+						local len_69 = #val_10["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_66)
-						alloc(len_66)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_9["item_id"], len_66)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_69)
+						alloc(len_69)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_10["item_id"], len_69)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_9["amount"])
-						if val_9["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_10["amount"])
+						if val_10["data"] ~= nil then
 							bool_37 = bit32.bor(bool_37, 0b0000000000000010)
-							table.insert(outgoing_inst, val_9["data"])
+							table.insert(outgoing_inst, val_10["data"])
 						end
 					else
 						error("Invalid variant")
@@ -1796,28 +1831,28 @@ local returns = {
 			end
 			if value["inventory"] ~= nil then
 				bool_38 = bit32.bor(bool_38, 0b0000000000000010)
-				local len_67 = #value["inventory"]
-				assert(len_67 <= 64, "value is more than 64!")
+				local len_70 = #value["inventory"]
+				assert(len_70 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_67)
-				for i_9 = 1, len_67 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_70)
+				for i_10 = 1, len_70 do
 					local bool_39 = 0
 					local bool_39_pos_1 = alloc(1)
-					local val_10 = value["inventory"][i_9]
-					if val_10["kind"] == "empty" then
+					local val_11 = value["inventory"][i_10]
+					if val_11["kind"] == "empty" then
 						bool_39 = bit32.bor(bool_39, 0b0000000000000001)
-					elseif val_10["kind"] == "item" then
+					elseif val_11["kind"] == "item" then
 						local _
-						local len_68 = #val_10["item_id"]
+						local len_71 = #val_11["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_68)
-						alloc(len_68)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_10["item_id"], len_68)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_71)
+						alloc(len_71)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_11["item_id"], len_71)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_10["amount"])
-						if val_10["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_11["amount"])
+						if val_11["data"] ~= nil then
 							bool_39 = bit32.bor(bool_39, 0b0000000000000010)
-							table.insert(outgoing_inst, val_10["data"])
+							table.insert(outgoing_inst, val_11["data"])
 						end
 					else
 						error("Invalid variant")
@@ -1864,28 +1899,28 @@ local returns = {
 			end
 			if value["inventory"] ~= nil then
 				bool_40 = bit32.bor(bool_40, 0b0000000000000010)
-				local len_69 = #value["inventory"]
-				assert(len_69 <= 64, "value is more than 64!")
+				local len_72 = #value["inventory"]
+				assert(len_72 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_69)
-				for i_10 = 1, len_69 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_72)
+				for i_11 = 1, len_72 do
 					local bool_41 = 0
 					local bool_41_pos_1 = alloc(1)
-					local val_11 = value["inventory"][i_10]
-					if val_11["kind"] == "empty" then
+					local val_12 = value["inventory"][i_11]
+					if val_12["kind"] == "empty" then
 						bool_41 = bit32.bor(bool_41, 0b0000000000000001)
-					elseif val_11["kind"] == "item" then
+					elseif val_12["kind"] == "item" then
 						local _
-						local len_70 = #val_11["item_id"]
+						local len_73 = #val_12["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_70)
-						alloc(len_70)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_11["item_id"], len_70)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_73)
+						alloc(len_73)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_12["item_id"], len_73)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_11["amount"])
-						if val_11["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_12["amount"])
+						if val_12["data"] ~= nil then
 							bool_41 = bit32.bor(bool_41, 0b0000000000000010)
-							table.insert(outgoing_inst, val_11["data"])
+							table.insert(outgoing_inst, val_12["data"])
 						end
 					else
 						error("Invalid variant")
@@ -1934,28 +1969,28 @@ local returns = {
 			end
 			if value["inventory"] ~= nil then
 				bool_42 = bit32.bor(bool_42, 0b0000000000000010)
-				local len_71 = #value["inventory"]
-				assert(len_71 <= 64, "value is more than 64!")
+				local len_74 = #value["inventory"]
+				assert(len_74 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_71)
-				for i_11 = 1, len_71 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_74)
+				for i_12 = 1, len_74 do
 					local bool_43 = 0
 					local bool_43_pos_1 = alloc(1)
-					local val_12 = value["inventory"][i_11]
-					if val_12["kind"] == "empty" then
+					local val_13 = value["inventory"][i_12]
+					if val_13["kind"] == "empty" then
 						bool_43 = bit32.bor(bool_43, 0b0000000000000001)
-					elseif val_12["kind"] == "item" then
+					elseif val_13["kind"] == "item" then
 						local _
-						local len_72 = #val_12["item_id"]
+						local len_75 = #val_13["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_72)
-						alloc(len_72)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_12["item_id"], len_72)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_75)
+						alloc(len_75)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_13["item_id"], len_75)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_12["amount"])
-						if val_12["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_13["amount"])
+						if val_13["data"] ~= nil then
 							bool_43 = bit32.bor(bool_43, 0b0000000000000010)
-							table.insert(outgoing_inst, val_12["data"])
+							table.insert(outgoing_inst, val_13["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2002,28 +2037,28 @@ local returns = {
 			end
 			if value["inventory"] ~= nil then
 				bool_44 = bit32.bor(bool_44, 0b0000000000000010)
-				local len_73 = #value["inventory"]
-				assert(len_73 <= 64, "value is more than 64!")
+				local len_76 = #value["inventory"]
+				assert(len_76 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_73)
-				for i_12 = 1, len_73 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_76)
+				for i_13 = 1, len_76 do
 					local bool_45 = 0
 					local bool_45_pos_1 = alloc(1)
-					local val_13 = value["inventory"][i_12]
-					if val_13["kind"] == "empty" then
+					local val_14 = value["inventory"][i_13]
+					if val_14["kind"] == "empty" then
 						bool_45 = bit32.bor(bool_45, 0b0000000000000001)
-					elseif val_13["kind"] == "item" then
+					elseif val_14["kind"] == "item" then
 						local _
-						local len_74 = #val_13["item_id"]
+						local len_77 = #val_14["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_74)
-						alloc(len_74)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_13["item_id"], len_74)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_77)
+						alloc(len_77)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_14["item_id"], len_77)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_13["amount"])
-						if val_13["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_14["amount"])
+						if val_14["data"] ~= nil then
 							bool_45 = bit32.bor(bool_45, 0b0000000000000010)
-							table.insert(outgoing_inst, val_13["data"])
+							table.insert(outgoing_inst, val_14["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2066,28 +2101,28 @@ local returns = {
 			local bool_46_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
 				bool_46 = bit32.bor(bool_46, 0b0000000000000001)
-				local len_75 = #value["inventory"]
-				assert(len_75 <= 64, "value is more than 64!")
+				local len_78 = #value["inventory"]
+				assert(len_78 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_75)
-				for i_13 = 1, len_75 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_78)
+				for i_14 = 1, len_78 do
 					local bool_47 = 0
 					local bool_47_pos_1 = alloc(1)
-					local val_14 = value["inventory"][i_13]
-					if val_14["kind"] == "empty" then
+					local val_15 = value["inventory"][i_14]
+					if val_15["kind"] == "empty" then
 						bool_47 = bit32.bor(bool_47, 0b0000000000000001)
-					elseif val_14["kind"] == "item" then
+					elseif val_15["kind"] == "item" then
 						local _
-						local len_76 = #val_14["item_id"]
+						local len_79 = #val_15["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_76)
-						alloc(len_76)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_14["item_id"], len_76)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_79)
+						alloc(len_79)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_15["item_id"], len_79)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_14["amount"])
-						if val_14["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_15["amount"])
+						if val_15["data"] ~= nil then
 							bool_47 = bit32.bor(bool_47, 0b0000000000000010)
-							table.insert(outgoing_inst, val_14["data"])
+							table.insert(outgoing_inst, val_15["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2121,28 +2156,28 @@ local returns = {
 			local bool_48_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
 				bool_48 = bit32.bor(bool_48, 0b0000000000000001)
-				local len_77 = #value["inventory"]
-				assert(len_77 <= 64, "value is more than 64!")
+				local len_80 = #value["inventory"]
+				assert(len_80 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_77)
-				for i_14 = 1, len_77 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_80)
+				for i_15 = 1, len_80 do
 					local bool_49 = 0
 					local bool_49_pos_1 = alloc(1)
-					local val_15 = value["inventory"][i_14]
-					if val_15["kind"] == "empty" then
+					local val_16 = value["inventory"][i_15]
+					if val_16["kind"] == "empty" then
 						bool_49 = bit32.bor(bool_49, 0b0000000000000001)
-					elseif val_15["kind"] == "item" then
+					elseif val_16["kind"] == "item" then
 						local _
-						local len_78 = #val_15["item_id"]
+						local len_81 = #val_16["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_78)
-						alloc(len_78)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_15["item_id"], len_78)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_81)
+						alloc(len_81)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_16["item_id"], len_81)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_15["amount"])
-						if val_15["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_16["amount"])
+						if val_16["data"] ~= nil then
 							bool_49 = bit32.bor(bool_49, 0b0000000000000010)
-							table.insert(outgoing_inst, val_15["data"])
+							table.insert(outgoing_inst, val_16["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2183,28 +2218,28 @@ local returns = {
 			local bool_50_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
 				bool_50 = bit32.bor(bool_50, 0b0000000000000001)
-				local len_79 = #value["inventory"]
-				assert(len_79 <= 64, "value is more than 64!")
+				local len_82 = #value["inventory"]
+				assert(len_82 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_79)
-				for i_15 = 1, len_79 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_82)
+				for i_16 = 1, len_82 do
 					local bool_51 = 0
 					local bool_51_pos_1 = alloc(1)
-					local val_16 = value["inventory"][i_15]
-					if val_16["kind"] == "empty" then
+					local val_17 = value["inventory"][i_16]
+					if val_17["kind"] == "empty" then
 						bool_51 = bit32.bor(bool_51, 0b0000000000000001)
-					elseif val_16["kind"] == "item" then
+					elseif val_17["kind"] == "item" then
 						local _
-						local len_80 = #val_16["item_id"]
+						local len_83 = #val_17["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_80)
-						alloc(len_80)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_16["item_id"], len_80)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_83)
+						alloc(len_83)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_17["item_id"], len_83)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_16["amount"])
-						if val_16["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_17["amount"])
+						if val_17["data"] ~= nil then
 							bool_51 = bit32.bor(bool_51, 0b0000000000000010)
-							table.insert(outgoing_inst, val_16["data"])
+							table.insert(outgoing_inst, val_17["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2247,28 +2282,28 @@ local returns = {
 			local bool_52_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
 				bool_52 = bit32.bor(bool_52, 0b0000000000000001)
-				local len_81 = #value["inventory"]
-				assert(len_81 <= 64, "value is more than 64!")
+				local len_84 = #value["inventory"]
+				assert(len_84 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_81)
-				for i_16 = 1, len_81 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_84)
+				for i_17 = 1, len_84 do
 					local bool_53 = 0
 					local bool_53_pos_1 = alloc(1)
-					local val_17 = value["inventory"][i_16]
-					if val_17["kind"] == "empty" then
+					local val_18 = value["inventory"][i_17]
+					if val_18["kind"] == "empty" then
 						bool_53 = bit32.bor(bool_53, 0b0000000000000001)
-					elseif val_17["kind"] == "item" then
+					elseif val_18["kind"] == "item" then
 						local _
-						local len_82 = #val_17["item_id"]
+						local len_85 = #val_18["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_82)
-						alloc(len_82)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_17["item_id"], len_82)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_85)
+						alloc(len_85)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_18["item_id"], len_85)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_17["amount"])
-						if val_17["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_18["amount"])
+						if val_18["data"] ~= nil then
 							bool_53 = bit32.bor(bool_53, 0b0000000000000010)
-							table.insert(outgoing_inst, val_17["data"])
+							table.insert(outgoing_inst, val_18["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2309,28 +2344,28 @@ local returns = {
 			local bool_54_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
 				bool_54 = bit32.bor(bool_54, 0b0000000000000001)
-				local len_83 = #value["inventory"]
-				assert(len_83 <= 64, "value is more than 64!")
+				local len_86 = #value["inventory"]
+				assert(len_86 <= 64, "value is more than 64!")
 				alloc(1)
-				buffer.writeu8(outgoing_buff, outgoing_apos, len_83)
-				for i_17 = 1, len_83 do
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_86)
+				for i_18 = 1, len_86 do
 					local bool_55 = 0
 					local bool_55_pos_1 = alloc(1)
-					local val_18 = value["inventory"][i_17]
-					if val_18["kind"] == "empty" then
+					local val_19 = value["inventory"][i_18]
+					if val_19["kind"] == "empty" then
 						bool_55 = bit32.bor(bool_55, 0b0000000000000001)
-					elseif val_18["kind"] == "item" then
+					elseif val_19["kind"] == "item" then
 						local _
-						local len_84 = #val_18["item_id"]
+						local len_87 = #val_19["item_id"]
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, len_84)
-						alloc(len_84)
-						buffer.writestring(outgoing_buff, outgoing_apos, val_18["item_id"], len_84)
+						buffer.writeu16(outgoing_buff, outgoing_apos, len_87)
+						alloc(len_87)
+						buffer.writestring(outgoing_buff, outgoing_apos, val_19["item_id"], len_87)
 						alloc(2)
-						buffer.writeu16(outgoing_buff, outgoing_apos, val_18["amount"])
-						if val_18["data"] ~= nil then
+						buffer.writeu16(outgoing_buff, outgoing_apos, val_19["amount"])
+						if val_19["data"] ~= nil then
 							bool_55 = bit32.bor(bool_55, 0b0000000000000010)
-							table.insert(outgoing_inst, val_18["data"])
+							table.insert(outgoing_inst, val_19["data"])
 						end
 					else
 						error("Invalid variant")
@@ -2394,18 +2429,18 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, stay)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_out)
-			local len_85 = #top_text
+			local len_88 = #top_text
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_85)
-			alloc(len_85)
-			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_85)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_88)
+			alloc(len_88)
+			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_88)
 			if bottom_text ~= nil then
 				bool_56 = bit32.bor(bool_56, 0b0000000000000001)
-				local len_86 = #bottom_text
+				local len_89 = #bottom_text
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_86)
-				alloc(len_86)
-				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_86)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_89)
+				alloc(len_89)
+				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_89)
 			end
 			if colour ~= nil then
 				bool_56 = bit32.bor(bool_56, 0b0000000000000010)
@@ -2431,18 +2466,18 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, stay)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_out)
-			local len_87 = #top_text
+			local len_90 = #top_text
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_87)
-			alloc(len_87)
-			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_87)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_90)
+			alloc(len_90)
+			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_90)
 			if bottom_text ~= nil then
 				bool_57 = bit32.bor(bool_57, 0b0000000000000001)
-				local len_88 = #bottom_text
+				local len_91 = #bottom_text
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_88)
-				alloc(len_88)
-				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_88)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_91)
+				alloc(len_91)
+				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_91)
 			end
 			if colour ~= nil then
 				bool_57 = bit32.bor(bool_57, 0b0000000000000010)
@@ -2475,18 +2510,18 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, stay)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_out)
-			local len_89 = #top_text
+			local len_92 = #top_text
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_89)
-			alloc(len_89)
-			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_89)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_92)
+			alloc(len_92)
+			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_92)
 			if bottom_text ~= nil then
 				bool_58 = bit32.bor(bool_58, 0b0000000000000001)
-				local len_90 = #bottom_text
+				local len_93 = #bottom_text
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_90)
-				alloc(len_90)
-				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_90)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_93)
+				alloc(len_93)
+				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_93)
 			end
 			if colour ~= nil then
 				bool_58 = bit32.bor(bool_58, 0b0000000000000010)
@@ -2521,18 +2556,18 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, stay)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_out)
-			local len_91 = #top_text
+			local len_94 = #top_text
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_91)
-			alloc(len_91)
-			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_91)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_94)
+			alloc(len_94)
+			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_94)
 			if bottom_text ~= nil then
 				bool_59 = bit32.bor(bool_59, 0b0000000000000001)
-				local len_92 = #bottom_text
+				local len_95 = #bottom_text
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_92)
-				alloc(len_92)
-				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_92)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_95)
+				alloc(len_95)
+				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_95)
 			end
 			if colour ~= nil then
 				bool_59 = bit32.bor(bool_59, 0b0000000000000010)
@@ -2565,18 +2600,18 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, stay)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_out)
-			local len_93 = #top_text
+			local len_96 = #top_text
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_93)
-			alloc(len_93)
-			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_93)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_96)
+			alloc(len_96)
+			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_96)
 			if bottom_text ~= nil then
 				bool_60 = bit32.bor(bool_60, 0b0000000000000001)
-				local len_94 = #bottom_text
+				local len_97 = #bottom_text
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_94)
-				alloc(len_94)
-				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_94)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_97)
+				alloc(len_97)
+				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_97)
 			end
 			if colour ~= nil then
 				bool_60 = bit32.bor(bool_60, 0b0000000000000010)
@@ -2650,59 +2685,59 @@ local returns = {
 			local bool_61_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
-			local len_95 = #params["icon"]
+			local len_98 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_95)
-			alloc(len_95)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_95)
-			local len_96 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_98)
+			alloc(len_98)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_98)
+			local len_99 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_96)
-			alloc(len_96)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_96)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_99)
+			alloc(len_99)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_99)
 			if params["text_inputs"] ~= nil then
 				bool_61 = bit32.bor(bool_61, 0b0000000000000001)
-				local len_97 = #params["text_inputs"]
+				local len_100 = #params["text_inputs"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_97)
-				for i_18 = 1, len_97 do
-					local val_19 = params["text_inputs"][i_18]
-					local len_98 = #val_19["id"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_100)
+				for i_19 = 1, len_100 do
+					local val_20 = params["text_inputs"][i_19]
+					local len_101 = #val_20["id"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_98)
-					alloc(len_98)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_19["id"], len_98)
-					local len_99 = #val_19["placeholder_text"]
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_101)
+					alloc(len_101)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_20["id"], len_101)
+					local len_102 = #val_20["placeholder_text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_99)
-					alloc(len_99)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_19["placeholder_text"], len_99)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_102)
+					alloc(len_102)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_20["placeholder_text"], len_102)
 				end
 			end
 			if params["buttons"] ~= nil then
 				bool_61 = bit32.bor(bool_61, 0b0000000000000010)
-				local len_100 = #params["buttons"]
+				local len_103 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_100)
-				for i_19 = 1, len_100 do
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_103)
+				for i_20 = 1, len_103 do
 					local bool_62 = 0
 					local bool_62_pos_1 = alloc(1)
-					local val_20 = params["buttons"][i_19]
-					local len_101 = #val_20["text"]
+					local val_21 = params["buttons"][i_20]
+					local len_104 = #val_21["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_101)
-					alloc(len_101)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_20["text"], len_101)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_104)
+					alloc(len_104)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_21["text"], len_104)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_20["colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_21["colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_20["colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_21["colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_20["colour"].B * 255)
-					if val_20["button_progress_time"] ~= nil then
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_21["colour"].B * 255)
+					if val_21["button_progress_time"] ~= nil then
 						bool_62 = bit32.bor(bool_62, 0b0000000000000001)
 						alloc(4)
-						buffer.writef32(outgoing_buff, outgoing_apos, val_20["button_progress_time"])
+						buffer.writef32(outgoing_buff, outgoing_apos, val_21["button_progress_time"])
 					end
 					buffer.writeu8(outgoing_buff, bool_62_pos_1, bool_62)
 				end
@@ -2730,59 +2765,59 @@ local returns = {
 			local bool_63_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
-			local len_102 = #params["icon"]
+			local len_105 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_102)
-			alloc(len_102)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_102)
-			local len_103 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_105)
+			alloc(len_105)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_105)
+			local len_106 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_103)
-			alloc(len_103)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_103)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_106)
+			alloc(len_106)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_106)
 			if params["text_inputs"] ~= nil then
 				bool_63 = bit32.bor(bool_63, 0b0000000000000001)
-				local len_104 = #params["text_inputs"]
+				local len_107 = #params["text_inputs"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_104)
-				for i_20 = 1, len_104 do
-					local val_21 = params["text_inputs"][i_20]
-					local len_105 = #val_21["id"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_107)
+				for i_21 = 1, len_107 do
+					local val_22 = params["text_inputs"][i_21]
+					local len_108 = #val_22["id"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_105)
-					alloc(len_105)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_21["id"], len_105)
-					local len_106 = #val_21["placeholder_text"]
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_108)
+					alloc(len_108)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_22["id"], len_108)
+					local len_109 = #val_22["placeholder_text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_106)
-					alloc(len_106)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_21["placeholder_text"], len_106)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_109)
+					alloc(len_109)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_22["placeholder_text"], len_109)
 				end
 			end
 			if params["buttons"] ~= nil then
 				bool_63 = bit32.bor(bool_63, 0b0000000000000010)
-				local len_107 = #params["buttons"]
+				local len_110 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_107)
-				for i_21 = 1, len_107 do
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_110)
+				for i_22 = 1, len_110 do
 					local bool_64 = 0
 					local bool_64_pos_1 = alloc(1)
-					local val_22 = params["buttons"][i_21]
-					local len_108 = #val_22["text"]
+					local val_23 = params["buttons"][i_22]
+					local len_111 = #val_23["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_108)
-					alloc(len_108)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_22["text"], len_108)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_111)
+					alloc(len_111)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_23["text"], len_111)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_22["colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_23["colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_22["colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_23["colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_22["colour"].B * 255)
-					if val_22["button_progress_time"] ~= nil then
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_23["colour"].B * 255)
+					if val_23["button_progress_time"] ~= nil then
 						bool_64 = bit32.bor(bool_64, 0b0000000000000001)
 						alloc(4)
-						buffer.writef32(outgoing_buff, outgoing_apos, val_22["button_progress_time"])
+						buffer.writef32(outgoing_buff, outgoing_apos, val_23["button_progress_time"])
 					end
 					buffer.writeu8(outgoing_buff, bool_64_pos_1, bool_64)
 				end
@@ -2817,59 +2852,59 @@ local returns = {
 			local bool_65_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
-			local len_109 = #params["icon"]
+			local len_112 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_109)
-			alloc(len_109)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_109)
-			local len_110 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_112)
+			alloc(len_112)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_112)
+			local len_113 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_110)
-			alloc(len_110)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_110)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_113)
+			alloc(len_113)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_113)
 			if params["text_inputs"] ~= nil then
 				bool_65 = bit32.bor(bool_65, 0b0000000000000001)
-				local len_111 = #params["text_inputs"]
+				local len_114 = #params["text_inputs"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_111)
-				for i_22 = 1, len_111 do
-					local val_23 = params["text_inputs"][i_22]
-					local len_112 = #val_23["id"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_114)
+				for i_23 = 1, len_114 do
+					local val_24 = params["text_inputs"][i_23]
+					local len_115 = #val_24["id"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_112)
-					alloc(len_112)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_23["id"], len_112)
-					local len_113 = #val_23["placeholder_text"]
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_115)
+					alloc(len_115)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_24["id"], len_115)
+					local len_116 = #val_24["placeholder_text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_113)
-					alloc(len_113)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_23["placeholder_text"], len_113)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_116)
+					alloc(len_116)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_24["placeholder_text"], len_116)
 				end
 			end
 			if params["buttons"] ~= nil then
 				bool_65 = bit32.bor(bool_65, 0b0000000000000010)
-				local len_114 = #params["buttons"]
+				local len_117 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_114)
-				for i_23 = 1, len_114 do
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_117)
+				for i_24 = 1, len_117 do
 					local bool_66 = 0
 					local bool_66_pos_1 = alloc(1)
-					local val_24 = params["buttons"][i_23]
-					local len_115 = #val_24["text"]
+					local val_25 = params["buttons"][i_24]
+					local len_118 = #val_25["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_115)
-					alloc(len_115)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_24["text"], len_115)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_118)
+					alloc(len_118)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_25["text"], len_118)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_24["colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_25["colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_24["colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_25["colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_24["colour"].B * 255)
-					if val_24["button_progress_time"] ~= nil then
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_25["colour"].B * 255)
+					if val_25["button_progress_time"] ~= nil then
 						bool_66 = bit32.bor(bool_66, 0b0000000000000001)
 						alloc(4)
-						buffer.writef32(outgoing_buff, outgoing_apos, val_24["button_progress_time"])
+						buffer.writef32(outgoing_buff, outgoing_apos, val_25["button_progress_time"])
 					end
 					buffer.writeu8(outgoing_buff, bool_66_pos_1, bool_66)
 				end
@@ -2906,59 +2941,59 @@ local returns = {
 			local bool_67_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
-			local len_116 = #params["icon"]
+			local len_119 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_116)
-			alloc(len_116)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_116)
-			local len_117 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_119)
+			alloc(len_119)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_119)
+			local len_120 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_117)
-			alloc(len_117)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_117)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_120)
+			alloc(len_120)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_120)
 			if params["text_inputs"] ~= nil then
 				bool_67 = bit32.bor(bool_67, 0b0000000000000001)
-				local len_118 = #params["text_inputs"]
+				local len_121 = #params["text_inputs"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_118)
-				for i_24 = 1, len_118 do
-					local val_25 = params["text_inputs"][i_24]
-					local len_119 = #val_25["id"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_121)
+				for i_25 = 1, len_121 do
+					local val_26 = params["text_inputs"][i_25]
+					local len_122 = #val_26["id"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_119)
-					alloc(len_119)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_25["id"], len_119)
-					local len_120 = #val_25["placeholder_text"]
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_122)
+					alloc(len_122)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_26["id"], len_122)
+					local len_123 = #val_26["placeholder_text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_120)
-					alloc(len_120)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_25["placeholder_text"], len_120)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_123)
+					alloc(len_123)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_26["placeholder_text"], len_123)
 				end
 			end
 			if params["buttons"] ~= nil then
 				bool_67 = bit32.bor(bool_67, 0b0000000000000010)
-				local len_121 = #params["buttons"]
+				local len_124 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_121)
-				for i_25 = 1, len_121 do
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_124)
+				for i_26 = 1, len_124 do
 					local bool_68 = 0
 					local bool_68_pos_1 = alloc(1)
-					local val_26 = params["buttons"][i_25]
-					local len_122 = #val_26["text"]
+					local val_27 = params["buttons"][i_26]
+					local len_125 = #val_27["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_122)
-					alloc(len_122)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_26["text"], len_122)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_125)
+					alloc(len_125)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_27["text"], len_125)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_26["colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_27["colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_26["colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_27["colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_26["colour"].B * 255)
-					if val_26["button_progress_time"] ~= nil then
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_27["colour"].B * 255)
+					if val_27["button_progress_time"] ~= nil then
 						bool_68 = bit32.bor(bool_68, 0b0000000000000001)
 						alloc(4)
-						buffer.writef32(outgoing_buff, outgoing_apos, val_26["button_progress_time"])
+						buffer.writef32(outgoing_buff, outgoing_apos, val_27["button_progress_time"])
 					end
 					buffer.writeu8(outgoing_buff, bool_68_pos_1, bool_68)
 				end
@@ -2993,59 +3028,59 @@ local returns = {
 			local bool_69_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
-			local len_123 = #params["icon"]
+			local len_126 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_123)
-			alloc(len_123)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_123)
-			local len_124 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_126)
+			alloc(len_126)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_126)
+			local len_127 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_124)
-			alloc(len_124)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_124)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_127)
+			alloc(len_127)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_127)
 			if params["text_inputs"] ~= nil then
 				bool_69 = bit32.bor(bool_69, 0b0000000000000001)
-				local len_125 = #params["text_inputs"]
+				local len_128 = #params["text_inputs"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_125)
-				for i_26 = 1, len_125 do
-					local val_27 = params["text_inputs"][i_26]
-					local len_126 = #val_27["id"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_128)
+				for i_27 = 1, len_128 do
+					local val_28 = params["text_inputs"][i_27]
+					local len_129 = #val_28["id"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_126)
-					alloc(len_126)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_27["id"], len_126)
-					local len_127 = #val_27["placeholder_text"]
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_129)
+					alloc(len_129)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_28["id"], len_129)
+					local len_130 = #val_28["placeholder_text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_127)
-					alloc(len_127)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_27["placeholder_text"], len_127)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_130)
+					alloc(len_130)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_28["placeholder_text"], len_130)
 				end
 			end
 			if params["buttons"] ~= nil then
 				bool_69 = bit32.bor(bool_69, 0b0000000000000010)
-				local len_128 = #params["buttons"]
+				local len_131 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_128)
-				for i_27 = 1, len_128 do
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_131)
+				for i_28 = 1, len_131 do
 					local bool_70 = 0
 					local bool_70_pos_1 = alloc(1)
-					local val_28 = params["buttons"][i_27]
-					local len_129 = #val_28["text"]
+					local val_29 = params["buttons"][i_28]
+					local len_132 = #val_29["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_129)
-					alloc(len_129)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_28["text"], len_129)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_132)
+					alloc(len_132)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_29["text"], len_132)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_28["colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_28["colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_28["colour"].B * 255)
-					if val_28["button_progress_time"] ~= nil then
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["colour"].B * 255)
+					if val_29["button_progress_time"] ~= nil then
 						bool_70 = bit32.bor(bool_70, 0b0000000000000001)
 						alloc(4)
-						buffer.writef32(outgoing_buff, outgoing_apos, val_28["button_progress_time"])
+						buffer.writef32(outgoing_buff, outgoing_apos, val_29["button_progress_time"])
 					end
 					buffer.writeu8(outgoing_buff, bool_70_pos_1, bool_70)
 				end
@@ -3066,22 +3101,22 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
-			local len_130 = #value
+			local len_133 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_130)
-			alloc(len_130)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_130)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_133)
+			alloc(len_133)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_133)
 			player_map[player] = save()
 		end,
 		fire_all = function(value: (string))
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
-			local len_131 = #value
+			local len_134 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_131)
-			alloc(len_131)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_131)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_134)
+			alloc(len_134)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_134)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -3095,11 +3130,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
-			local len_132 = #value
+			local len_135 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_132)
-			alloc(len_132)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_132)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_135)
+			alloc(len_135)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_135)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -3115,11 +3150,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
-			local len_133 = #value
+			local len_136 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_133)
-			alloc(len_133)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_133)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_136)
+			alloc(len_136)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_136)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -3133,11 +3168,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
-			local len_134 = #value
+			local len_137 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_134)
-			alloc(len_134)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_134)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_137)
+			alloc(len_137)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_137)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -3164,34 +3199,34 @@ local returns = {
 			local bool_71_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
-			local len_135 = #params["icon"]
+			local len_138 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_135)
-			alloc(len_135)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_135)
-			local len_136 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_138)
+			alloc(len_138)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_138)
+			local len_139 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_136)
-			alloc(len_136)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_136)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_139)
+			alloc(len_139)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_139)
 			if params["buttons"] ~= nil then
 				bool_71 = bit32.bor(bool_71, 0b0000000000000001)
-				local len_137 = #params["buttons"]
+				local len_140 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_137)
-				for i_28 = 1, len_137 do
-					local val_29 = params["buttons"][i_28]
-					local len_138 = #val_29["text"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_140)
+				for i_29 = 1, len_140 do
+					local val_30 = params["buttons"][i_29]
+					local len_141 = #val_30["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_138)
-					alloc(len_138)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_29["text"], len_138)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_141)
+					alloc(len_141)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_30["text"], len_141)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["text_colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["text_colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["text_colour"].B * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].B * 255)
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_71_pos_1, bool_71)
@@ -3212,34 +3247,34 @@ local returns = {
 			local bool_72_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
-			local len_139 = #params["icon"]
+			local len_142 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_139)
-			alloc(len_139)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_139)
-			local len_140 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_142)
+			alloc(len_142)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_142)
+			local len_143 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_140)
-			alloc(len_140)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_140)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_143)
+			alloc(len_143)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_143)
 			if params["buttons"] ~= nil then
 				bool_72 = bit32.bor(bool_72, 0b0000000000000001)
-				local len_141 = #params["buttons"]
+				local len_144 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_141)
-				for i_29 = 1, len_141 do
-					local val_30 = params["buttons"][i_29]
-					local len_142 = #val_30["text"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_144)
+				for i_30 = 1, len_144 do
+					local val_31 = params["buttons"][i_30]
+					local len_145 = #val_31["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_142)
-					alloc(len_142)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_30["text"], len_142)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_145)
+					alloc(len_145)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_31["text"], len_145)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].B * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].B * 255)
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_72_pos_1, bool_72)
@@ -3267,34 +3302,34 @@ local returns = {
 			local bool_73_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
-			local len_143 = #params["icon"]
+			local len_146 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_143)
-			alloc(len_143)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_143)
-			local len_144 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_146)
+			alloc(len_146)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_146)
+			local len_147 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_144)
-			alloc(len_144)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_144)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_147)
+			alloc(len_147)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_147)
 			if params["buttons"] ~= nil then
 				bool_73 = bit32.bor(bool_73, 0b0000000000000001)
-				local len_145 = #params["buttons"]
+				local len_148 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_145)
-				for i_30 = 1, len_145 do
-					local val_31 = params["buttons"][i_30]
-					local len_146 = #val_31["text"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_148)
+				for i_31 = 1, len_148 do
+					local val_32 = params["buttons"][i_31]
+					local len_149 = #val_32["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_146)
-					alloc(len_146)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_31["text"], len_146)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_149)
+					alloc(len_149)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_32["text"], len_149)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].B * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].B * 255)
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_73_pos_1, bool_73)
@@ -3324,34 +3359,34 @@ local returns = {
 			local bool_74_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
-			local len_147 = #params["icon"]
+			local len_150 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_147)
-			alloc(len_147)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_147)
-			local len_148 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_150)
+			alloc(len_150)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_150)
+			local len_151 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_148)
-			alloc(len_148)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_148)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_151)
+			alloc(len_151)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_151)
 			if params["buttons"] ~= nil then
 				bool_74 = bit32.bor(bool_74, 0b0000000000000001)
-				local len_149 = #params["buttons"]
+				local len_152 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_149)
-				for i_31 = 1, len_149 do
-					local val_32 = params["buttons"][i_31]
-					local len_150 = #val_32["text"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_152)
+				for i_32 = 1, len_152 do
+					local val_33 = params["buttons"][i_32]
+					local len_153 = #val_33["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_150)
-					alloc(len_150)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_32["text"], len_150)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_153)
+					alloc(len_153)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_33["text"], len_153)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].B * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].B * 255)
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_74_pos_1, bool_74)
@@ -3379,34 +3414,34 @@ local returns = {
 			local bool_75_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
-			local len_151 = #params["icon"]
+			local len_154 = #params["icon"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_151)
-			alloc(len_151)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_151)
-			local len_152 = #params["text"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_154)
+			alloc(len_154)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["icon"], len_154)
+			local len_155 = #params["text"]
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_152)
-			alloc(len_152)
-			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_152)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_155)
+			alloc(len_155)
+			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_155)
 			if params["buttons"] ~= nil then
 				bool_75 = bit32.bor(bool_75, 0b0000000000000001)
-				local len_153 = #params["buttons"]
+				local len_156 = #params["buttons"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_153)
-				for i_32 = 1, len_153 do
-					local val_33 = params["buttons"][i_32]
-					local len_154 = #val_33["text"]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_156)
+				for i_33 = 1, len_156 do
+					local val_34 = params["buttons"][i_33]
+					local len_157 = #val_34["text"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_154)
-					alloc(len_154)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_33["text"], len_154)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_157)
+					alloc(len_157)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_34["text"], len_157)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].R * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_34["text_colour"].R * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].G * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_34["text_colour"].G * 255)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].B * 255)
+					buffer.writeu8(outgoing_buff, outgoing_apos, val_34["text_colour"].B * 255)
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_75_pos_1, bool_75)
@@ -3779,11 +3814,11 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
-			local len_155 = #name
+			local len_158 = #name
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_155)
-			alloc(len_155)
-			buffer.writestring(outgoing_buff, outgoing_apos, name, len_155)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_158)
+			alloc(len_158)
+			buffer.writestring(outgoing_buff, outgoing_apos, name, len_158)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, position.X)
 			alloc(4)
@@ -3796,11 +3831,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
-			local len_156 = #name
+			local len_159 = #name
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_156)
-			alloc(len_156)
-			buffer.writestring(outgoing_buff, outgoing_apos, name, len_156)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_159)
+			alloc(len_159)
+			buffer.writestring(outgoing_buff, outgoing_apos, name, len_159)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, position.X)
 			alloc(4)
@@ -3820,11 +3855,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
-			local len_157 = #name
+			local len_160 = #name
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_157)
-			alloc(len_157)
-			buffer.writestring(outgoing_buff, outgoing_apos, name, len_157)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_160)
+			alloc(len_160)
+			buffer.writestring(outgoing_buff, outgoing_apos, name, len_160)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, position.X)
 			alloc(4)
@@ -3846,11 +3881,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
-			local len_158 = #name
+			local len_161 = #name
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_158)
-			alloc(len_158)
-			buffer.writestring(outgoing_buff, outgoing_apos, name, len_158)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_161)
+			alloc(len_161)
+			buffer.writestring(outgoing_buff, outgoing_apos, name, len_161)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, position.X)
 			alloc(4)
@@ -3870,11 +3905,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
-			local len_159 = #name
+			local len_162 = #name
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_159)
-			alloc(len_159)
-			buffer.writestring(outgoing_buff, outgoing_apos, name, len_159)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_162)
+			alloc(len_162)
+			buffer.writestring(outgoing_buff, outgoing_apos, name, len_162)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, position.X)
 			alloc(4)
@@ -4207,22 +4242,22 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
-			local len_160 = #value
+			local len_163 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_160)
-			alloc(len_160)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_160)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_163)
+			alloc(len_163)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_163)
 			player_map[player] = save()
 		end,
 		fire_all = function(value: (string))
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
-			local len_161 = #value
+			local len_164 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_161)
-			alloc(len_161)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_161)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_164)
+			alloc(len_164)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_164)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -4236,11 +4271,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
-			local len_162 = #value
+			local len_165 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_162)
-			alloc(len_162)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_162)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_165)
+			alloc(len_165)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_165)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -4256,11 +4291,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
-			local len_163 = #value
+			local len_166 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_163)
-			alloc(len_163)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_163)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_166)
+			alloc(len_166)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_166)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -4274,11 +4309,11 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
-			local len_164 = #value
+			local len_167 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_164)
-			alloc(len_164)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_164)
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_167)
+			alloc(len_167)
+			buffer.writestring(outgoing_buff, outgoing_apos, value, len_167)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -4514,42 +4549,42 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
-			local len_165 = #value
+			local len_168 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_165)
-			for i_33 = 1, len_165 do
-				local val_34 = value[i_33]
-				local len_166 = #val_34["guild_id"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_166)
-				alloc(len_166)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_34["guild_id"], len_166)
-				local len_167 = #val_34["guild_name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_167)
-				alloc(len_167)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_34["guild_name"], len_167)
-				local len_168 = #val_34["guild_tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_168)
-				alloc(len_168)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_34["guild_tag"], len_168)
-				local len_169 = #val_34["guild_icon"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_168)
+			for i_34 = 1, len_168 do
+				local val_35 = value[i_34]
+				local len_169 = #val_35["guild_id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_169)
 				alloc(len_169)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_34["guild_icon"], len_169)
-				local len_170 = #val_34["guild_banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_id"], len_169)
+				local len_170 = #val_35["guild_name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_170)
 				alloc(len_170)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_34["guild_banner"], len_170)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_name"], len_170)
+				local len_171 = #val_35["guild_tag"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_171)
+				alloc(len_171)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_tag"], len_171)
+				local len_172 = #val_35["guild_icon"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_172)
+				alloc(len_172)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_icon"], len_172)
+				local len_173 = #val_35["guild_banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_173)
+				alloc(len_173)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_banner"], len_173)
 				alloc(4)
-				buffer.writeu32(outgoing_buff, outgoing_apos, val_34["member_count"])
+				buffer.writeu32(outgoing_buff, outgoing_apos, val_35["member_count"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_34["inviter_id"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_35["inviter_id"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_34["invited_at"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_35["invited_at"])
 			end
 			player_map[player] = save()
 		end,
@@ -4566,42 +4601,42 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
-			local len_171 = #value
+			local len_174 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_171)
-			for i_34 = 1, len_171 do
-				local val_35 = value[i_34]
-				local len_172 = #val_35["guild_id"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_172)
-				alloc(len_172)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_id"], len_172)
-				local len_173 = #val_35["guild_name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_173)
-				alloc(len_173)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_name"], len_173)
-				local len_174 = #val_35["guild_tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_174)
-				alloc(len_174)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_tag"], len_174)
-				local len_175 = #val_35["guild_icon"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_174)
+			for i_35 = 1, len_174 do
+				local val_36 = value[i_35]
+				local len_175 = #val_36["guild_id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_175)
 				alloc(len_175)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_icon"], len_175)
-				local len_176 = #val_35["guild_banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_id"], len_175)
+				local len_176 = #val_36["guild_name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_176)
 				alloc(len_176)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_35["guild_banner"], len_176)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_name"], len_176)
+				local len_177 = #val_36["guild_tag"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_177)
+				alloc(len_177)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_tag"], len_177)
+				local len_178 = #val_36["guild_icon"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_178)
+				alloc(len_178)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_icon"], len_178)
+				local len_179 = #val_36["guild_banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_179)
+				alloc(len_179)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_banner"], len_179)
 				alloc(4)
-				buffer.writeu32(outgoing_buff, outgoing_apos, val_35["member_count"])
+				buffer.writeu32(outgoing_buff, outgoing_apos, val_36["member_count"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_35["inviter_id"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_36["inviter_id"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_35["invited_at"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_36["invited_at"])
 			end
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
@@ -4625,42 +4660,42 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
-			local len_177 = #value
+			local len_180 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_177)
-			for i_35 = 1, len_177 do
-				local val_36 = value[i_35]
-				local len_178 = #val_36["guild_id"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_178)
-				alloc(len_178)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_id"], len_178)
-				local len_179 = #val_36["guild_name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_179)
-				alloc(len_179)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_name"], len_179)
-				local len_180 = #val_36["guild_tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_180)
-				alloc(len_180)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_tag"], len_180)
-				local len_181 = #val_36["guild_icon"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_180)
+			for i_36 = 1, len_180 do
+				local val_37 = value[i_36]
+				local len_181 = #val_37["guild_id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_181)
 				alloc(len_181)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_icon"], len_181)
-				local len_182 = #val_36["guild_banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_id"], len_181)
+				local len_182 = #val_37["guild_name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_182)
 				alloc(len_182)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_36["guild_banner"], len_182)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_name"], len_182)
+				local len_183 = #val_37["guild_tag"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_183)
+				alloc(len_183)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_tag"], len_183)
+				local len_184 = #val_37["guild_icon"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_184)
+				alloc(len_184)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_icon"], len_184)
+				local len_185 = #val_37["guild_banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_185)
+				alloc(len_185)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_banner"], len_185)
 				alloc(4)
-				buffer.writeu32(outgoing_buff, outgoing_apos, val_36["member_count"])
+				buffer.writeu32(outgoing_buff, outgoing_apos, val_37["member_count"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_36["inviter_id"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_37["inviter_id"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_36["invited_at"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_37["invited_at"])
 			end
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
@@ -4686,42 +4721,42 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
-			local len_183 = #value
+			local len_186 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_183)
-			for i_36 = 1, len_183 do
-				local val_37 = value[i_36]
-				local len_184 = #val_37["guild_id"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_184)
-				alloc(len_184)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_id"], len_184)
-				local len_185 = #val_37["guild_name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_185)
-				alloc(len_185)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_name"], len_185)
-				local len_186 = #val_37["guild_tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_186)
-				alloc(len_186)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_tag"], len_186)
-				local len_187 = #val_37["guild_icon"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_186)
+			for i_37 = 1, len_186 do
+				local val_38 = value[i_37]
+				local len_187 = #val_38["guild_id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_187)
 				alloc(len_187)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_icon"], len_187)
-				local len_188 = #val_37["guild_banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_id"], len_187)
+				local len_188 = #val_38["guild_name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_188)
 				alloc(len_188)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_37["guild_banner"], len_188)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_name"], len_188)
+				local len_189 = #val_38["guild_tag"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_189)
+				alloc(len_189)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_tag"], len_189)
+				local len_190 = #val_38["guild_icon"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_190)
+				alloc(len_190)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_icon"], len_190)
+				local len_191 = #val_38["guild_banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_191)
+				alloc(len_191)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_banner"], len_191)
 				alloc(4)
-				buffer.writeu32(outgoing_buff, outgoing_apos, val_37["member_count"])
+				buffer.writeu32(outgoing_buff, outgoing_apos, val_38["member_count"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_37["inviter_id"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_38["inviter_id"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_37["invited_at"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_38["invited_at"])
 			end
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
@@ -4745,42 +4780,42 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
-			local len_189 = #value
+			local len_192 = #value
 			alloc(2)
-			buffer.writeu16(outgoing_buff, outgoing_apos, len_189)
-			for i_37 = 1, len_189 do
-				local val_38 = value[i_37]
-				local len_190 = #val_38["guild_id"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_190)
-				alloc(len_190)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_id"], len_190)
-				local len_191 = #val_38["guild_name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_191)
-				alloc(len_191)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_name"], len_191)
-				local len_192 = #val_38["guild_tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_192)
-				alloc(len_192)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_tag"], len_192)
-				local len_193 = #val_38["guild_icon"]
+			buffer.writeu16(outgoing_buff, outgoing_apos, len_192)
+			for i_38 = 1, len_192 do
+				local val_39 = value[i_38]
+				local len_193 = #val_39["guild_id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_193)
 				alloc(len_193)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_icon"], len_193)
-				local len_194 = #val_38["guild_banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, val_39["guild_id"], len_193)
+				local len_194 = #val_39["guild_name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_194)
 				alloc(len_194)
-				buffer.writestring(outgoing_buff, outgoing_apos, val_38["guild_banner"], len_194)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_39["guild_name"], len_194)
+				local len_195 = #val_39["guild_tag"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_195)
+				alloc(len_195)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_39["guild_tag"], len_195)
+				local len_196 = #val_39["guild_icon"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_196)
+				alloc(len_196)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_39["guild_icon"], len_196)
+				local len_197 = #val_39["guild_banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_197)
+				alloc(len_197)
+				buffer.writestring(outgoing_buff, outgoing_apos, val_39["guild_banner"], len_197)
 				alloc(4)
-				buffer.writeu32(outgoing_buff, outgoing_apos, val_38["member_count"])
+				buffer.writeu32(outgoing_buff, outgoing_apos, val_39["member_count"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_38["inviter_id"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_39["inviter_id"])
 				alloc(8)
-				buffer.writef64(outgoing_buff, outgoing_apos, val_38["invited_at"])
+				buffer.writef64(outgoing_buff, outgoing_apos, val_39["invited_at"])
 			end
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
@@ -4845,77 +4880,77 @@ local returns = {
 			local bool_81_pos_1 = alloc(1)
 			if value ~= nil then
 				bool_81 = bit32.bor(bool_81, 0b0000000000000001)
-				local len_195 = #value["id"]
+				local len_198 = #value["id"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_195)
-				alloc(len_195)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_195)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_198)
+				alloc(len_198)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_198)
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["owner_id"])
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["created"])
-				local len_196 = #value["name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_196)
-				alloc(len_196)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_196)
-				local len_197 = #value["tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_197)
-				alloc(len_197)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_197)
-				local len_198 = #value["description"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_198)
-				alloc(len_198)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_198)
-				local len_199 = #value["icon"]
+				local len_199 = #value["name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_199)
 				alloc(len_199)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_199)
-				local len_200 = #value["banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_199)
+				local len_200 = #value["tag"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_200)
 				alloc(len_200)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_200)
-				local len_201 = #value["discord_invite"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_200)
+				local len_201 = #value["description"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_201)
 				alloc(len_201)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_201)
-				local len_202 = #value["members"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_201)
+				local len_202 = #value["icon"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_202)
-				for i_38 = 1, len_202 do
+				alloc(len_202)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_202)
+				local len_203 = #value["banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_203)
+				alloc(len_203)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_203)
+				local len_204 = #value["discord_invite"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_204)
+				alloc(len_204)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_204)
+				local len_205 = #value["members"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_205)
+				for i_39 = 1, len_205 do
 					local bool_82 = 0
 					local bool_82_pos_1 = alloc(1)
-					local val_39 = value["members"][i_38]
+					local val_40 = value["members"][i_39]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_39["user_id"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_40["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_39["joined"])
-					local len_203 = #val_39["banner"]
+					buffer.writef64(outgoing_buff, outgoing_apos, val_40["joined"])
+					local len_206 = #val_40["banner"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_203)
-					alloc(len_203)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_39["banner"], len_203)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_206)
+					alloc(len_206)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_40["banner"], len_206)
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_39["playtime"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_40["playtime"])
 					local len_pos_4
-					local len_204 = 0
-					for k_4, v_4 in val_39["stats"] do
-						if len_204 == 0 then
+					local len_207 = 0
+					for k_4, v_4 in val_40["stats"] do
+						if len_207 == 0 then
 							len_pos_4 = alloc(2)
 						end
-						len_204 = len_204 + 1
-						local len_205 = #k_4
-						assert(len_205 <= 128, "value is more than 128!")
+						len_207 = len_207 + 1
+						local len_208 = #k_4
+						assert(len_208 <= 128, "value is more than 128!")
 						assert(utf8.len(k_4) ~= nil, "value is not valid utf-8")
 						alloc(1)
-						buffer.writeu8(outgoing_buff, outgoing_apos, len_205)
-						alloc(len_205)
-						buffer.writestring(outgoing_buff, outgoing_apos, k_4, len_205)
+						buffer.writeu8(outgoing_buff, outgoing_apos, len_208)
+						alloc(len_208)
+						buffer.writestring(outgoing_buff, outgoing_apos, k_4, len_208)
 						alloc(4)
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_4["wins"])
 						alloc(4)
@@ -4928,46 +4963,46 @@ local returns = {
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_4["deaths"])
 					end
 					if len_pos_4 then
-						buffer.writeu16(outgoing_buff, len_pos_4, len_204 - 1)
+						buffer.writeu16(outgoing_buff, len_pos_4, len_207 - 1)
 					else
 						bool_82 = bit32.bor(bool_82, 0b0000000000000001)
 					end
 					buffer.writeu8(outgoing_buff, bool_82_pos_1, bool_82)
 				end
-				local len_206 = #value["banned"]
+				local len_209 = #value["banned"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_206)
-				for i_39 = 1, len_206 do
-					local val_40 = value["banned"][i_39]
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_40["user_id"])
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_40["banned_at"])
-				end
-				local len_207 = #value["outgoing_invites"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_207)
-				for i_40 = 1, len_207 do
-					local val_41 = value["outgoing_invites"][i_40]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_209)
+				for i_40 = 1, len_209 do
+					local val_41 = value["banned"][i_40]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_41["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_41["invited_at"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_41["banned_at"])
+				end
+				local len_210 = #value["outgoing_invites"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_210)
+				for i_41 = 1, len_210 do
+					local val_42 = value["outgoing_invites"][i_41]
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_42["user_id"])
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_42["invited_at"])
 				end
 				local len_pos_5
-				local len_208 = 0
+				local len_211 = 0
 				for k_5, v_5 in value["totals"] do
-					if len_208 == 0 then
+					if len_211 == 0 then
 						len_pos_5 = alloc(2)
 					end
-					len_208 = len_208 + 1
-					local len_209 = #k_5
-					assert(len_209 <= 128, "value is more than 128!")
+					len_211 = len_211 + 1
+					local len_212 = #k_5
+					assert(len_212 <= 128, "value is more than 128!")
 					assert(utf8.len(k_5) ~= nil, "value is not valid utf-8")
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, len_209)
-					alloc(len_209)
-					buffer.writestring(outgoing_buff, outgoing_apos, k_5, len_209)
+					buffer.writeu8(outgoing_buff, outgoing_apos, len_212)
+					alloc(len_212)
+					buffer.writestring(outgoing_buff, outgoing_apos, k_5, len_212)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_5["wins"])
 					alloc(4)
@@ -4980,7 +5015,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_5["deaths"])
 				end
 				if len_pos_5 then
-					buffer.writeu16(outgoing_buff, len_pos_5, len_208 - 1)
+					buffer.writeu16(outgoing_buff, len_pos_5, len_211 - 1)
 				else
 					bool_81 = bit32.bor(bool_81, 0b0000000000000010)
 				end
@@ -4991,15 +5026,15 @@ local returns = {
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
-				local len_210 = #value["rank_history"]
+				local len_213 = #value["rank_history"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_210)
-				for i_41 = 1, len_210 do
-					local val_42 = value["rank_history"][i_41]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_213)
+				for i_42 = 1, len_213 do
+					local val_43 = value["rank_history"][i_42]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_42["time"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_43["time"])
 					alloc(4)
-					buffer.writeu32(outgoing_buff, outgoing_apos, val_42["rank"])
+					buffer.writeu32(outgoing_buff, outgoing_apos, val_43["rank"])
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_81_pos_1, bool_81)
@@ -5057,77 +5092,77 @@ local returns = {
 			local bool_83_pos_1 = alloc(1)
 			if value ~= nil then
 				bool_83 = bit32.bor(bool_83, 0b0000000000000001)
-				local len_211 = #value["id"]
+				local len_214 = #value["id"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_211)
-				alloc(len_211)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_211)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_214)
+				alloc(len_214)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_214)
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["owner_id"])
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["created"])
-				local len_212 = #value["name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_212)
-				alloc(len_212)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_212)
-				local len_213 = #value["tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_213)
-				alloc(len_213)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_213)
-				local len_214 = #value["description"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_214)
-				alloc(len_214)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_214)
-				local len_215 = #value["icon"]
+				local len_215 = #value["name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_215)
 				alloc(len_215)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_215)
-				local len_216 = #value["banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_215)
+				local len_216 = #value["tag"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_216)
 				alloc(len_216)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_216)
-				local len_217 = #value["discord_invite"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_216)
+				local len_217 = #value["description"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_217)
 				alloc(len_217)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_217)
-				local len_218 = #value["members"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_217)
+				local len_218 = #value["icon"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_218)
-				for i_42 = 1, len_218 do
+				alloc(len_218)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_218)
+				local len_219 = #value["banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_219)
+				alloc(len_219)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_219)
+				local len_220 = #value["discord_invite"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_220)
+				alloc(len_220)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_220)
+				local len_221 = #value["members"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_221)
+				for i_43 = 1, len_221 do
 					local bool_84 = 0
 					local bool_84_pos_1 = alloc(1)
-					local val_43 = value["members"][i_42]
+					local val_44 = value["members"][i_43]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_43["user_id"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_44["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_43["joined"])
-					local len_219 = #val_43["banner"]
+					buffer.writef64(outgoing_buff, outgoing_apos, val_44["joined"])
+					local len_222 = #val_44["banner"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_219)
-					alloc(len_219)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_43["banner"], len_219)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_222)
+					alloc(len_222)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_44["banner"], len_222)
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_43["playtime"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_44["playtime"])
 					local len_pos_6
-					local len_220 = 0
-					for k_6, v_6 in val_43["stats"] do
-						if len_220 == 0 then
+					local len_223 = 0
+					for k_6, v_6 in val_44["stats"] do
+						if len_223 == 0 then
 							len_pos_6 = alloc(2)
 						end
-						len_220 = len_220 + 1
-						local len_221 = #k_6
-						assert(len_221 <= 128, "value is more than 128!")
+						len_223 = len_223 + 1
+						local len_224 = #k_6
+						assert(len_224 <= 128, "value is more than 128!")
 						assert(utf8.len(k_6) ~= nil, "value is not valid utf-8")
 						alloc(1)
-						buffer.writeu8(outgoing_buff, outgoing_apos, len_221)
-						alloc(len_221)
-						buffer.writestring(outgoing_buff, outgoing_apos, k_6, len_221)
+						buffer.writeu8(outgoing_buff, outgoing_apos, len_224)
+						alloc(len_224)
+						buffer.writestring(outgoing_buff, outgoing_apos, k_6, len_224)
 						alloc(4)
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_6["wins"])
 						alloc(4)
@@ -5140,46 +5175,46 @@ local returns = {
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_6["deaths"])
 					end
 					if len_pos_6 then
-						buffer.writeu16(outgoing_buff, len_pos_6, len_220 - 1)
+						buffer.writeu16(outgoing_buff, len_pos_6, len_223 - 1)
 					else
 						bool_84 = bit32.bor(bool_84, 0b0000000000000001)
 					end
 					buffer.writeu8(outgoing_buff, bool_84_pos_1, bool_84)
 				end
-				local len_222 = #value["banned"]
+				local len_225 = #value["banned"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_222)
-				for i_43 = 1, len_222 do
-					local val_44 = value["banned"][i_43]
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_44["user_id"])
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_44["banned_at"])
-				end
-				local len_223 = #value["outgoing_invites"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_223)
-				for i_44 = 1, len_223 do
-					local val_45 = value["outgoing_invites"][i_44]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_225)
+				for i_44 = 1, len_225 do
+					local val_45 = value["banned"][i_44]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_45["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_45["invited_at"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_45["banned_at"])
+				end
+				local len_226 = #value["outgoing_invites"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_226)
+				for i_45 = 1, len_226 do
+					local val_46 = value["outgoing_invites"][i_45]
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_46["user_id"])
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_46["invited_at"])
 				end
 				local len_pos_7
-				local len_224 = 0
+				local len_227 = 0
 				for k_7, v_7 in value["totals"] do
-					if len_224 == 0 then
+					if len_227 == 0 then
 						len_pos_7 = alloc(2)
 					end
-					len_224 = len_224 + 1
-					local len_225 = #k_7
-					assert(len_225 <= 128, "value is more than 128!")
+					len_227 = len_227 + 1
+					local len_228 = #k_7
+					assert(len_228 <= 128, "value is more than 128!")
 					assert(utf8.len(k_7) ~= nil, "value is not valid utf-8")
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, len_225)
-					alloc(len_225)
-					buffer.writestring(outgoing_buff, outgoing_apos, k_7, len_225)
+					buffer.writeu8(outgoing_buff, outgoing_apos, len_228)
+					alloc(len_228)
+					buffer.writestring(outgoing_buff, outgoing_apos, k_7, len_228)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_7["wins"])
 					alloc(4)
@@ -5192,7 +5227,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_7["deaths"])
 				end
 				if len_pos_7 then
-					buffer.writeu16(outgoing_buff, len_pos_7, len_224 - 1)
+					buffer.writeu16(outgoing_buff, len_pos_7, len_227 - 1)
 				else
 					bool_83 = bit32.bor(bool_83, 0b0000000000000010)
 				end
@@ -5203,15 +5238,15 @@ local returns = {
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
-				local len_226 = #value["rank_history"]
+				local len_229 = #value["rank_history"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_226)
-				for i_45 = 1, len_226 do
-					local val_46 = value["rank_history"][i_45]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_229)
+				for i_46 = 1, len_229 do
+					local val_47 = value["rank_history"][i_46]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_46["time"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_47["time"])
 					alloc(4)
-					buffer.writeu32(outgoing_buff, outgoing_apos, val_46["rank"])
+					buffer.writeu32(outgoing_buff, outgoing_apos, val_47["rank"])
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_83_pos_1, bool_83)
@@ -5276,77 +5311,77 @@ local returns = {
 			local bool_85_pos_1 = alloc(1)
 			if value ~= nil then
 				bool_85 = bit32.bor(bool_85, 0b0000000000000001)
-				local len_227 = #value["id"]
+				local len_230 = #value["id"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_227)
-				alloc(len_227)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_227)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_230)
+				alloc(len_230)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_230)
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["owner_id"])
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["created"])
-				local len_228 = #value["name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_228)
-				alloc(len_228)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_228)
-				local len_229 = #value["tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_229)
-				alloc(len_229)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_229)
-				local len_230 = #value["description"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_230)
-				alloc(len_230)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_230)
-				local len_231 = #value["icon"]
+				local len_231 = #value["name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_231)
 				alloc(len_231)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_231)
-				local len_232 = #value["banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_231)
+				local len_232 = #value["tag"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_232)
 				alloc(len_232)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_232)
-				local len_233 = #value["discord_invite"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_232)
+				local len_233 = #value["description"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_233)
 				alloc(len_233)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_233)
-				local len_234 = #value["members"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_233)
+				local len_234 = #value["icon"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_234)
-				for i_46 = 1, len_234 do
+				alloc(len_234)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_234)
+				local len_235 = #value["banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_235)
+				alloc(len_235)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_235)
+				local len_236 = #value["discord_invite"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_236)
+				alloc(len_236)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_236)
+				local len_237 = #value["members"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_237)
+				for i_47 = 1, len_237 do
 					local bool_86 = 0
 					local bool_86_pos_1 = alloc(1)
-					local val_47 = value["members"][i_46]
+					local val_48 = value["members"][i_47]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_47["user_id"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_48["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_47["joined"])
-					local len_235 = #val_47["banner"]
+					buffer.writef64(outgoing_buff, outgoing_apos, val_48["joined"])
+					local len_238 = #val_48["banner"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_235)
-					alloc(len_235)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_47["banner"], len_235)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_238)
+					alloc(len_238)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_48["banner"], len_238)
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_47["playtime"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_48["playtime"])
 					local len_pos_8
-					local len_236 = 0
-					for k_8, v_8 in val_47["stats"] do
-						if len_236 == 0 then
+					local len_239 = 0
+					for k_8, v_8 in val_48["stats"] do
+						if len_239 == 0 then
 							len_pos_8 = alloc(2)
 						end
-						len_236 = len_236 + 1
-						local len_237 = #k_8
-						assert(len_237 <= 128, "value is more than 128!")
+						len_239 = len_239 + 1
+						local len_240 = #k_8
+						assert(len_240 <= 128, "value is more than 128!")
 						assert(utf8.len(k_8) ~= nil, "value is not valid utf-8")
 						alloc(1)
-						buffer.writeu8(outgoing_buff, outgoing_apos, len_237)
-						alloc(len_237)
-						buffer.writestring(outgoing_buff, outgoing_apos, k_8, len_237)
+						buffer.writeu8(outgoing_buff, outgoing_apos, len_240)
+						alloc(len_240)
+						buffer.writestring(outgoing_buff, outgoing_apos, k_8, len_240)
 						alloc(4)
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_8["wins"])
 						alloc(4)
@@ -5359,46 +5394,46 @@ local returns = {
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_8["deaths"])
 					end
 					if len_pos_8 then
-						buffer.writeu16(outgoing_buff, len_pos_8, len_236 - 1)
+						buffer.writeu16(outgoing_buff, len_pos_8, len_239 - 1)
 					else
 						bool_86 = bit32.bor(bool_86, 0b0000000000000001)
 					end
 					buffer.writeu8(outgoing_buff, bool_86_pos_1, bool_86)
 				end
-				local len_238 = #value["banned"]
+				local len_241 = #value["banned"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_238)
-				for i_47 = 1, len_238 do
-					local val_48 = value["banned"][i_47]
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_48["user_id"])
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_48["banned_at"])
-				end
-				local len_239 = #value["outgoing_invites"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_239)
-				for i_48 = 1, len_239 do
-					local val_49 = value["outgoing_invites"][i_48]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_241)
+				for i_48 = 1, len_241 do
+					local val_49 = value["banned"][i_48]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_49["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_49["invited_at"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_49["banned_at"])
+				end
+				local len_242 = #value["outgoing_invites"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_242)
+				for i_49 = 1, len_242 do
+					local val_50 = value["outgoing_invites"][i_49]
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_50["user_id"])
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_50["invited_at"])
 				end
 				local len_pos_9
-				local len_240 = 0
+				local len_243 = 0
 				for k_9, v_9 in value["totals"] do
-					if len_240 == 0 then
+					if len_243 == 0 then
 						len_pos_9 = alloc(2)
 					end
-					len_240 = len_240 + 1
-					local len_241 = #k_9
-					assert(len_241 <= 128, "value is more than 128!")
+					len_243 = len_243 + 1
+					local len_244 = #k_9
+					assert(len_244 <= 128, "value is more than 128!")
 					assert(utf8.len(k_9) ~= nil, "value is not valid utf-8")
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, len_241)
-					alloc(len_241)
-					buffer.writestring(outgoing_buff, outgoing_apos, k_9, len_241)
+					buffer.writeu8(outgoing_buff, outgoing_apos, len_244)
+					alloc(len_244)
+					buffer.writestring(outgoing_buff, outgoing_apos, k_9, len_244)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_9["wins"])
 					alloc(4)
@@ -5411,7 +5446,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_9["deaths"])
 				end
 				if len_pos_9 then
-					buffer.writeu16(outgoing_buff, len_pos_9, len_240 - 1)
+					buffer.writeu16(outgoing_buff, len_pos_9, len_243 - 1)
 				else
 					bool_85 = bit32.bor(bool_85, 0b0000000000000010)
 				end
@@ -5422,15 +5457,15 @@ local returns = {
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
-				local len_242 = #value["rank_history"]
+				local len_245 = #value["rank_history"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_242)
-				for i_49 = 1, len_242 do
-					local val_50 = value["rank_history"][i_49]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_245)
+				for i_50 = 1, len_245 do
+					local val_51 = value["rank_history"][i_50]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_50["time"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_51["time"])
 					alloc(4)
-					buffer.writeu32(outgoing_buff, outgoing_apos, val_50["rank"])
+					buffer.writeu32(outgoing_buff, outgoing_apos, val_51["rank"])
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_85_pos_1, bool_85)
@@ -5497,77 +5532,77 @@ local returns = {
 			local bool_87_pos_1 = alloc(1)
 			if value ~= nil then
 				bool_87 = bit32.bor(bool_87, 0b0000000000000001)
-				local len_243 = #value["id"]
+				local len_246 = #value["id"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_243)
-				alloc(len_243)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_243)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_246)
+				alloc(len_246)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_246)
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["owner_id"])
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["created"])
-				local len_244 = #value["name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_244)
-				alloc(len_244)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_244)
-				local len_245 = #value["tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_245)
-				alloc(len_245)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_245)
-				local len_246 = #value["description"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_246)
-				alloc(len_246)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_246)
-				local len_247 = #value["icon"]
+				local len_247 = #value["name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_247)
 				alloc(len_247)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_247)
-				local len_248 = #value["banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_247)
+				local len_248 = #value["tag"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_248)
 				alloc(len_248)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_248)
-				local len_249 = #value["discord_invite"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_248)
+				local len_249 = #value["description"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_249)
 				alloc(len_249)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_249)
-				local len_250 = #value["members"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_249)
+				local len_250 = #value["icon"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_250)
-				for i_50 = 1, len_250 do
+				alloc(len_250)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_250)
+				local len_251 = #value["banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_251)
+				alloc(len_251)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_251)
+				local len_252 = #value["discord_invite"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_252)
+				alloc(len_252)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_252)
+				local len_253 = #value["members"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_253)
+				for i_51 = 1, len_253 do
 					local bool_88 = 0
 					local bool_88_pos_1 = alloc(1)
-					local val_51 = value["members"][i_50]
+					local val_52 = value["members"][i_51]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_51["user_id"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_52["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_51["joined"])
-					local len_251 = #val_51["banner"]
+					buffer.writef64(outgoing_buff, outgoing_apos, val_52["joined"])
+					local len_254 = #val_52["banner"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_251)
-					alloc(len_251)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_51["banner"], len_251)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_254)
+					alloc(len_254)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_52["banner"], len_254)
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_51["playtime"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_52["playtime"])
 					local len_pos_10
-					local len_252 = 0
-					for k_10, v_10 in val_51["stats"] do
-						if len_252 == 0 then
+					local len_255 = 0
+					for k_10, v_10 in val_52["stats"] do
+						if len_255 == 0 then
 							len_pos_10 = alloc(2)
 						end
-						len_252 = len_252 + 1
-						local len_253 = #k_10
-						assert(len_253 <= 128, "value is more than 128!")
+						len_255 = len_255 + 1
+						local len_256 = #k_10
+						assert(len_256 <= 128, "value is more than 128!")
 						assert(utf8.len(k_10) ~= nil, "value is not valid utf-8")
 						alloc(1)
-						buffer.writeu8(outgoing_buff, outgoing_apos, len_253)
-						alloc(len_253)
-						buffer.writestring(outgoing_buff, outgoing_apos, k_10, len_253)
+						buffer.writeu8(outgoing_buff, outgoing_apos, len_256)
+						alloc(len_256)
+						buffer.writestring(outgoing_buff, outgoing_apos, k_10, len_256)
 						alloc(4)
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_10["wins"])
 						alloc(4)
@@ -5580,46 +5615,46 @@ local returns = {
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_10["deaths"])
 					end
 					if len_pos_10 then
-						buffer.writeu16(outgoing_buff, len_pos_10, len_252 - 1)
+						buffer.writeu16(outgoing_buff, len_pos_10, len_255 - 1)
 					else
 						bool_88 = bit32.bor(bool_88, 0b0000000000000001)
 					end
 					buffer.writeu8(outgoing_buff, bool_88_pos_1, bool_88)
 				end
-				local len_254 = #value["banned"]
+				local len_257 = #value["banned"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_254)
-				for i_51 = 1, len_254 do
-					local val_52 = value["banned"][i_51]
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_52["user_id"])
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_52["banned_at"])
-				end
-				local len_255 = #value["outgoing_invites"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_255)
-				for i_52 = 1, len_255 do
-					local val_53 = value["outgoing_invites"][i_52]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_257)
+				for i_52 = 1, len_257 do
+					local val_53 = value["banned"][i_52]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_53["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_53["invited_at"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_53["banned_at"])
+				end
+				local len_258 = #value["outgoing_invites"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_258)
+				for i_53 = 1, len_258 do
+					local val_54 = value["outgoing_invites"][i_53]
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_54["user_id"])
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_54["invited_at"])
 				end
 				local len_pos_11
-				local len_256 = 0
+				local len_259 = 0
 				for k_11, v_11 in value["totals"] do
-					if len_256 == 0 then
+					if len_259 == 0 then
 						len_pos_11 = alloc(2)
 					end
-					len_256 = len_256 + 1
-					local len_257 = #k_11
-					assert(len_257 <= 128, "value is more than 128!")
+					len_259 = len_259 + 1
+					local len_260 = #k_11
+					assert(len_260 <= 128, "value is more than 128!")
 					assert(utf8.len(k_11) ~= nil, "value is not valid utf-8")
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, len_257)
-					alloc(len_257)
-					buffer.writestring(outgoing_buff, outgoing_apos, k_11, len_257)
+					buffer.writeu8(outgoing_buff, outgoing_apos, len_260)
+					alloc(len_260)
+					buffer.writestring(outgoing_buff, outgoing_apos, k_11, len_260)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_11["wins"])
 					alloc(4)
@@ -5632,7 +5667,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_11["deaths"])
 				end
 				if len_pos_11 then
-					buffer.writeu16(outgoing_buff, len_pos_11, len_256 - 1)
+					buffer.writeu16(outgoing_buff, len_pos_11, len_259 - 1)
 				else
 					bool_87 = bit32.bor(bool_87, 0b0000000000000010)
 				end
@@ -5643,15 +5678,15 @@ local returns = {
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
-				local len_258 = #value["rank_history"]
+				local len_261 = #value["rank_history"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_258)
-				for i_53 = 1, len_258 do
-					local val_54 = value["rank_history"][i_53]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_261)
+				for i_54 = 1, len_261 do
+					local val_55 = value["rank_history"][i_54]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_54["time"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_55["time"])
 					alloc(4)
-					buffer.writeu32(outgoing_buff, outgoing_apos, val_54["rank"])
+					buffer.writeu32(outgoing_buff, outgoing_apos, val_55["rank"])
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_87_pos_1, bool_87)
@@ -5716,77 +5751,77 @@ local returns = {
 			local bool_89_pos_1 = alloc(1)
 			if value ~= nil then
 				bool_89 = bit32.bor(bool_89, 0b0000000000000001)
-				local len_259 = #value["id"]
+				local len_262 = #value["id"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_259)
-				alloc(len_259)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_259)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_262)
+				alloc(len_262)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["id"], len_262)
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["owner_id"])
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["created"])
-				local len_260 = #value["name"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_260)
-				alloc(len_260)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_260)
-				local len_261 = #value["tag"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_261)
-				alloc(len_261)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_261)
-				local len_262 = #value["description"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_262)
-				alloc(len_262)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_262)
-				local len_263 = #value["icon"]
+				local len_263 = #value["name"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_263)
 				alloc(len_263)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_263)
-				local len_264 = #value["banner"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_263)
+				local len_264 = #value["tag"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_264)
 				alloc(len_264)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_264)
-				local len_265 = #value["discord_invite"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_264)
+				local len_265 = #value["description"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_265)
 				alloc(len_265)
-				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_265)
-				local len_266 = #value["members"]
+				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_265)
+				local len_266 = #value["icon"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_266)
-				for i_54 = 1, len_266 do
+				alloc(len_266)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_266)
+				local len_267 = #value["banner"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_267)
+				alloc(len_267)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_267)
+				local len_268 = #value["discord_invite"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_268)
+				alloc(len_268)
+				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_268)
+				local len_269 = #value["members"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_269)
+				for i_55 = 1, len_269 do
 					local bool_90 = 0
 					local bool_90_pos_1 = alloc(1)
-					local val_55 = value["members"][i_54]
+					local val_56 = value["members"][i_55]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_55["user_id"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_56["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_55["joined"])
-					local len_267 = #val_55["banner"]
+					buffer.writef64(outgoing_buff, outgoing_apos, val_56["joined"])
+					local len_270 = #val_56["banner"]
 					alloc(2)
-					buffer.writeu16(outgoing_buff, outgoing_apos, len_267)
-					alloc(len_267)
-					buffer.writestring(outgoing_buff, outgoing_apos, val_55["banner"], len_267)
+					buffer.writeu16(outgoing_buff, outgoing_apos, len_270)
+					alloc(len_270)
+					buffer.writestring(outgoing_buff, outgoing_apos, val_56["banner"], len_270)
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_55["playtime"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_56["playtime"])
 					local len_pos_12
-					local len_268 = 0
-					for k_12, v_12 in val_55["stats"] do
-						if len_268 == 0 then
+					local len_271 = 0
+					for k_12, v_12 in val_56["stats"] do
+						if len_271 == 0 then
 							len_pos_12 = alloc(2)
 						end
-						len_268 = len_268 + 1
-						local len_269 = #k_12
-						assert(len_269 <= 128, "value is more than 128!")
+						len_271 = len_271 + 1
+						local len_272 = #k_12
+						assert(len_272 <= 128, "value is more than 128!")
 						assert(utf8.len(k_12) ~= nil, "value is not valid utf-8")
 						alloc(1)
-						buffer.writeu8(outgoing_buff, outgoing_apos, len_269)
-						alloc(len_269)
-						buffer.writestring(outgoing_buff, outgoing_apos, k_12, len_269)
+						buffer.writeu8(outgoing_buff, outgoing_apos, len_272)
+						alloc(len_272)
+						buffer.writestring(outgoing_buff, outgoing_apos, k_12, len_272)
 						alloc(4)
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_12["wins"])
 						alloc(4)
@@ -5799,46 +5834,46 @@ local returns = {
 						buffer.writeu32(outgoing_buff, outgoing_apos, v_12["deaths"])
 					end
 					if len_pos_12 then
-						buffer.writeu16(outgoing_buff, len_pos_12, len_268 - 1)
+						buffer.writeu16(outgoing_buff, len_pos_12, len_271 - 1)
 					else
 						bool_90 = bit32.bor(bool_90, 0b0000000000000001)
 					end
 					buffer.writeu8(outgoing_buff, bool_90_pos_1, bool_90)
 				end
-				local len_270 = #value["banned"]
+				local len_273 = #value["banned"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_270)
-				for i_55 = 1, len_270 do
-					local val_56 = value["banned"][i_55]
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_56["user_id"])
-					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_56["banned_at"])
-				end
-				local len_271 = #value["outgoing_invites"]
-				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_271)
-				for i_56 = 1, len_271 do
-					local val_57 = value["outgoing_invites"][i_56]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_273)
+				for i_56 = 1, len_273 do
+					local val_57 = value["banned"][i_56]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_57["user_id"])
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_57["invited_at"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_57["banned_at"])
+				end
+				local len_274 = #value["outgoing_invites"]
+				alloc(2)
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_274)
+				for i_57 = 1, len_274 do
+					local val_58 = value["outgoing_invites"][i_57]
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_58["user_id"])
+					alloc(8)
+					buffer.writef64(outgoing_buff, outgoing_apos, val_58["invited_at"])
 				end
 				local len_pos_13
-				local len_272 = 0
+				local len_275 = 0
 				for k_13, v_13 in value["totals"] do
-					if len_272 == 0 then
+					if len_275 == 0 then
 						len_pos_13 = alloc(2)
 					end
-					len_272 = len_272 + 1
-					local len_273 = #k_13
-					assert(len_273 <= 128, "value is more than 128!")
+					len_275 = len_275 + 1
+					local len_276 = #k_13
+					assert(len_276 <= 128, "value is more than 128!")
 					assert(utf8.len(k_13) ~= nil, "value is not valid utf-8")
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, len_273)
-					alloc(len_273)
-					buffer.writestring(outgoing_buff, outgoing_apos, k_13, len_273)
+					buffer.writeu8(outgoing_buff, outgoing_apos, len_276)
+					alloc(len_276)
+					buffer.writestring(outgoing_buff, outgoing_apos, k_13, len_276)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_13["wins"])
 					alloc(4)
@@ -5851,7 +5886,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, v_13["deaths"])
 				end
 				if len_pos_13 then
-					buffer.writeu16(outgoing_buff, len_pos_13, len_272 - 1)
+					buffer.writeu16(outgoing_buff, len_pos_13, len_275 - 1)
 				else
 					bool_89 = bit32.bor(bool_89, 0b0000000000000010)
 				end
@@ -5862,15 +5897,15 @@ local returns = {
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
-				local len_274 = #value["rank_history"]
+				local len_277 = #value["rank_history"]
 				alloc(2)
-				buffer.writeu16(outgoing_buff, outgoing_apos, len_274)
-				for i_57 = 1, len_274 do
-					local val_58 = value["rank_history"][i_57]
+				buffer.writeu16(outgoing_buff, outgoing_apos, len_277)
+				for i_58 = 1, len_277 do
+					local val_59 = value["rank_history"][i_58]
 					alloc(8)
-					buffer.writef64(outgoing_buff, outgoing_apos, val_58["time"])
+					buffer.writef64(outgoing_buff, outgoing_apos, val_59["time"])
 					alloc(4)
-					buffer.writeu32(outgoing_buff, outgoing_apos, val_58["rank"])
+					buffer.writeu32(outgoing_buff, outgoing_apos, val_59["rank"])
 				end
 			end
 			buffer.writeu8(outgoing_buff, bool_89_pos_1, bool_89)
@@ -5881,6 +5916,14 @@ local returns = {
 				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
 				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
 				player_map[player] = save()
+			end
+		end,
+	},
+	get_player_badges = {
+		set_callback = function(callback: (player: Player, value: (string)) -> (({ (string) }))): () -> ()
+			reliable_events[36] = callback
+			return function()
+				reliable_events[36] = nil
 			end
 		end,
 	},
