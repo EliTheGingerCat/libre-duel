@@ -77,7 +77,8 @@
     "StarterPlayer": {
       "$properties": {
         "CharacterJumpHeight": 3,
-        "CharacterUseJumpPower": false
+        "CharacterUseJumpPower": false,
+        "EnableMouseLockOption": false
       }
     },
     "TextChatService": {
