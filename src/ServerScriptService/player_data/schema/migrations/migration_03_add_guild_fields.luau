@@ -1,6 +1,6 @@
 const ServerScriptService = game:GetService("ServerScriptService")
 
-const add_player_banners = require(ServerScriptService.player_data.schema.migrations.add_player_banners)
+const add_player_banners = require(ServerScriptService.player_data.schema.migrations.migration_02_add_player_banners)
 
 export type incoming_guild_invite = {
 	invited_at: number,

@@ -2,10 +2,10 @@ const ServerScriptService = game:GetService("ServerScriptService")
 
 const drop = require(ServerScriptService.ServerPackages.drop)
 const INITIAL_PLAYER_DATA = require(script.Parent.INITIAL_PLAYER_DATA)
-const add_total_playtime = require(script.Parent.migrations.add_total_playtime)
-const add_guild_fields = require(script.Parent.migrations.add_guild_fields)
-const add_player_banners = require(script.Parent.migrations.add_player_banners)
-const add_player_profile_fields = require(script.Parent.migrations.add_player_profile_fields)
+const add_total_playtime = require(script.Parent.migrations.migration_01_add_total_playtime)
+const add_player_banners = require(script.Parent.migrations.migration_02_add_player_banners)
+const add_guild_fields = require(script.Parent.migrations.migration_03_add_guild_fields)
+const add_player_profile_fields = require(script.Parent.migrations.migration_04_add_player_profile_fields)
 
 -- always the output type of the last migration
 export type player_data = add_player_profile_fields.with_player_profile_fields

@@ -1,6 +1,6 @@
 const ServerScriptService = game:GetService("ServerScriptService")
 
-const add_total_playtime = require(ServerScriptService.player_data.schema.migrations.add_total_playtime)
+const add_total_playtime = require(ServerScriptService.player_data.schema.migrations.migration_01_add_total_playtime)
 
 export type with_player_banner = add_total_playtime.with_total_playtime & {
 	player_banner_id: string, -- "rbxassetid://{number}"

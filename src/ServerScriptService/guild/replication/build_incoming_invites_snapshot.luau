@@ -2,7 +2,7 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const ServerScriptService = game:GetService("ServerScriptService")
 
 const guild_snapshot_types = require(ReplicatedStorage.shared.guild.guild_snapshot_types)
-const add_guild_fields = require(ServerScriptService.player_data.schema.migrations.add_guild_fields)
+const add_guild_fields = require(ServerScriptService.player_data.schema.migrations.migration_03_add_guild_fields)
 const player_schema = require(ServerScriptService.player_data.schema.player_schema)
 
 const function compare_invites(

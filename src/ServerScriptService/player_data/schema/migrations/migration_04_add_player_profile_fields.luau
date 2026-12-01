@@ -1,6 +1,6 @@
 const ServerScriptService = game:GetService("ServerScriptService")
 
-const add_guild_fields = require(ServerScriptService.player_data.schema.migrations.add_guild_fields)
+const add_guild_fields = require(ServerScriptService.player_data.schema.migrations.migration_03_add_guild_fields)
 
 export type rank_point = { time: number, rank: number }
 
