@@ -432,6 +432,14 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	player_map[player] = nil
 end)
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
+})
 export type mode_stats = ({
 	["wins"]: (number),
 	["goals"]: (number),
@@ -447,16 +455,10 @@ export type network_inventory = ({ ({
 	["amount"]: (number),
 	["data"]: ((unknown)),
 }) })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
-})
 export type username = (string)
 export type user_id = (number)
-export type rank_point = ({
-	["time"]: (number),
-	["rank"]: (number),
-})
+export type entity = ((Player) | (string))
+export type guild_id = (string)
 export type guild_snapshot = ({
 	["id"]: (string),
 	["owner_id"]: (number),
@@ -502,7 +504,6 @@ export type guild_snapshot = ({
 		["rank"]: (number),
 	}) }),
 })
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 export type guild_info_input = ({
 	["name"]: (string),
 	["tag"]: (string),
@@ -511,15 +512,14 @@ export type guild_info_input = ({
 	["banner"]: (string),
 	["discord_invite"]: (string),
 })
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
+export type rank_point = ({
+	["time"]: (number),
+	["rank"]: (number),
 })
-export type guild_id = (string)
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
+})
 export type network_inventory_slot = ({
 	["kind"]: "empty",
 } | {
@@ -528,6 +528,7 @@ export type network_inventory_slot = ({
 	["amount"]: (number),
 	["data"]: ((unknown)),
 })
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 
 local function send_events()
 	for player, outgoing in player_map do
@@ -1090,11 +1091,19 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 		elseif id == 36 then -- get_player_badges
 			local call_id = buffer.readu8(buff, read(1))
 			local value
-			local len_17 = buffer.readu8(incoming_buff, read(1)) + 3
-			assert(len_17 >= 3, "value is less than 3!")
-			assert(len_17 <= 80, "value is more than 80!")
-			value = buffer.readstring(incoming_buff, read(len_17), len_17)
-			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
+			local bool_23 = buffer.readu8(incoming_buff, read(1))
+			if bit32.btest(bool_23, 0b0000000000000001) then
+				incoming_ipos = incoming_ipos + 1
+				value = incoming_inst[incoming_ipos]
+				assert(value ~= nil, "received instance is nil!")
+				assert(value:IsA("Player"), "received instance is not of the Player class!")
+			else
+				local len_17 = buffer.readu8(incoming_buff, read(1)) + 3
+				assert(len_17 >= 3, "value is less than 3!")
+				assert(len_17 <= 80, "value is more than 80!")
+				value = buffer.readstring(incoming_buff, read(len_17), len_17)
+				assert(utf8.len(value) ~= nil, "value is not valid utf-8")
+			end
 			if reliable_events[36] then
 				task.spawn(function(player_2, call_id_2, value_1)
 					local ret_1 = reliable_events[36](player_2, value_1)
@@ -1130,14 +1139,14 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 38)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_23 = 0
-					local bool_23_pos_1 = alloc(1)
+					local bool_24 = 0
+					local bool_24_pos_1 = alloc(1)
 					if ret_1 ~= nil then
-						bool_23 = bit32.bor(bool_23, 0b0000000000000001)
+						bool_24 = bit32.bor(bool_24, 0b0000000000000001)
 						alloc(8)
 						buffer.writef64(outgoing_buff, outgoing_apos, ret_1["user_id"])
 						if ret_1["first_joined"] ~= nil then
-							bool_23 = bit32.bor(bool_23, 0b0000000000000010)
+							bool_24 = bit32.bor(bool_24, 0b0000000000000010)
 							alloc(8)
 							buffer.writef64(outgoing_buff, outgoing_apos, ret_1["first_joined"])
 						end
@@ -1183,10 +1192,10 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 						if len_pos_1 then
 							buffer.writeu16(outgoing_buff, len_pos_1, len_22 - 1)
 						else
-							bool_23 = bit32.bor(bool_23, 0b0000000000000100)
+							bool_24 = bit32.bor(bool_24, 0b0000000000000100)
 						end
 						if ret_1["rank"] ~= nil then
-							bool_23 = bit32.bor(bool_23, 0b0000000000001000)
+							bool_24 = bit32.bor(bool_24, 0b0000000000001000)
 							alloc(4)
 							buffer.writeu32(outgoing_buff, outgoing_apos, ret_1["rank"])
 						end
@@ -1201,7 +1210,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							buffer.writeu32(outgoing_buff, outgoing_apos, val_5["rank"])
 						end
 						if ret_1["guild"] ~= nil then
-							bool_23 = bit32.bor(bool_23, 0b0000000000010000)
+							bool_24 = bit32.bor(bool_24, 0b0000000000010000)
 							local len_25 = #ret_1["guild"]["id"]
 							alloc(2)
 							buffer.writeu16(outgoing_buff, outgoing_apos, len_25)
@@ -1219,7 +1228,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							buffer.writestring(outgoing_buff, outgoing_apos, ret_1["guild"]["tag"], len_27)
 						end
 					end
-					buffer.writeu8(outgoing_buff, bool_23_pos_1, bool_23)
+					buffer.writeu8(outgoing_buff, bool_24_pos_1, bool_24)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1239,10 +1248,10 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 37)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_24 = 0
-					local bool_24_pos_1 = alloc(1)
+					local bool_25 = 0
+					local bool_25_pos_1 = alloc(1)
 					if ret_1 ~= nil then
-						bool_24 = bit32.bor(bool_24, 0b0000000000000001)
+						bool_25 = bit32.bor(bool_25, 0b0000000000000001)
 						local len_29 = #ret_1["id"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_29)
@@ -1286,8 +1295,8 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_36)
 						for i_5 = 1, len_36 do
-							local bool_25 = 0
-							local bool_25_pos_1 = alloc(1)
+							local bool_26 = 0
+							local bool_26_pos_1 = alloc(1)
 							local val_6 = ret_1["members"][i_5]
 							alloc(8)
 							buffer.writef64(outgoing_buff, outgoing_apos, val_6["user_id"])
@@ -1328,9 +1337,9 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							if len_pos_2 then
 								buffer.writeu16(outgoing_buff, len_pos_2, len_38 - 1)
 							else
-								bool_25 = bit32.bor(bool_25, 0b0000000000000001)
+								bool_26 = bit32.bor(bool_26, 0b0000000000000001)
 							end
-							buffer.writeu8(outgoing_buff, bool_25_pos_1, bool_25)
+							buffer.writeu8(outgoing_buff, bool_26_pos_1, bool_26)
 						end
 						local len_40 = #ret_1["banned"]
 						alloc(2)
@@ -1380,12 +1389,12 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 						if len_pos_3 then
 							buffer.writeu16(outgoing_buff, len_pos_3, len_42 - 1)
 						else
-							bool_24 = bit32.bor(bool_24, 0b0000000000000010)
+							bool_25 = bit32.bor(bool_25, 0b0000000000000010)
 						end
 						alloc(8)
 						buffer.writef64(outgoing_buff, outgoing_apos, ret_1["total_playtime"])
 						if ret_1["rank"] ~= nil then
-							bool_24 = bit32.bor(bool_24, 0b0000000000000100)
+							bool_25 = bit32.bor(bool_25, 0b0000000000000100)
 							alloc(4)
 							buffer.writeu32(outgoing_buff, outgoing_apos, ret_1["rank"])
 						end
@@ -1400,7 +1409,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 							buffer.writeu32(outgoing_buff, outgoing_apos, val_9["rank"])
 						end
 					end
-					buffer.writeu8(outgoing_buff, bool_24_pos_1, bool_24)
+					buffer.writeu8(outgoing_buff, bool_25_pos_1, bool_25)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1419,29 +1428,29 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 39)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_26 = 0
-					local bool_26_pos_1 = alloc(1)
+					local bool_27 = 0
+					local bool_27_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_26 = bit32.bor(bool_26, 0b0000000000000001)
+						bool_27 = bit32.bor(bool_27, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_26 = bit32.bor(bool_26, 0b0000000000000010)
+						bool_27 = bit32.bor(bool_27, 0b0000000000000010)
 						local len_46 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_46)
 						alloc(len_46)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_46)
 					end
-					buffer.writeu8(outgoing_buff, bool_26_pos_1, bool_26)
+					buffer.writeu8(outgoing_buff, bool_27_pos_1, bool_27)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
 		elseif id == 19 then -- edit_guild_info
 			local call_id = buffer.readu8(buff, read(1))
 			local value
-			local bool_27 = buffer.readu8(incoming_buff, read(1))
+			local bool_28 = buffer.readu8(incoming_buff, read(1))
 			value = {  }
-			if bit32.btest(bool_27, 0b0000000000000001) then
+			if bit32.btest(bool_28, 0b0000000000000001) then
 				local len_47 = buffer.readu16(incoming_buff, read(2))
 				assert(len_47 <= 40000, "value is more than 40000!")
 				value["name"] = buffer.readstring(incoming_buff, read(len_47), len_47)
@@ -1449,7 +1458,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			else
 				value["name"] = nil
 			end
-			if bit32.btest(bool_27, 0b0000000000000010) then
+			if bit32.btest(bool_28, 0b0000000000000010) then
 				local len_48 = buffer.readu16(incoming_buff, read(2))
 				assert(len_48 <= 40000, "value is more than 40000!")
 				value["tag"] = buffer.readstring(incoming_buff, read(len_48), len_48)
@@ -1457,7 +1466,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			else
 				value["tag"] = nil
 			end
-			if bit32.btest(bool_27, 0b0000000000000100) then
+			if bit32.btest(bool_28, 0b0000000000000100) then
 				local len_49 = buffer.readu16(incoming_buff, read(2))
 				assert(len_49 <= 40000, "value is more than 40000!")
 				value["description"] = buffer.readstring(incoming_buff, read(len_49), len_49)
@@ -1465,7 +1474,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			else
 				value["description"] = nil
 			end
-			if bit32.btest(bool_27, 0b0000000000001000) then
+			if bit32.btest(bool_28, 0b0000000000001000) then
 				local len_50 = buffer.readu16(incoming_buff, read(2))
 				assert(len_50 <= 40000, "value is more than 40000!")
 				value["icon"] = buffer.readstring(incoming_buff, read(len_50), len_50)
@@ -1473,7 +1482,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			else
 				value["icon"] = nil
 			end
-			if bit32.btest(bool_27, 0b0000000000010000) then
+			if bit32.btest(bool_28, 0b0000000000010000) then
 				local len_51 = buffer.readu16(incoming_buff, read(2))
 				assert(len_51 <= 40000, "value is more than 40000!")
 				value["banner"] = buffer.readstring(incoming_buff, read(len_51), len_51)
@@ -1481,7 +1490,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 			else
 				value["banner"] = nil
 			end
-			if bit32.btest(bool_27, 0b0000000000100000) then
+			if bit32.btest(bool_28, 0b0000000000100000) then
 				local len_52 = buffer.readu16(incoming_buff, read(2))
 				assert(len_52 <= 40000, "value is more than 40000!")
 				value["discord_invite"] = buffer.readstring(incoming_buff, read(len_52), len_52)
@@ -1497,20 +1506,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 25)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_28 = 0
-					local bool_28_pos_1 = alloc(1)
+					local bool_29 = 0
+					local bool_29_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_28 = bit32.bor(bool_28, 0b0000000000000001)
+						bool_29 = bit32.bor(bool_29, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_28 = bit32.bor(bool_28, 0b0000000000000010)
+						bool_29 = bit32.bor(bool_29, 0b0000000000000010)
 						local len_53 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_53)
 						alloc(len_53)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_53)
 					end
-					buffer.writeu8(outgoing_buff, bool_28_pos_1, bool_28)
+					buffer.writeu8(outgoing_buff, bool_29_pos_1, bool_29)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1525,20 +1534,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 26)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_29 = 0
-					local bool_29_pos_1 = alloc(1)
+					local bool_30 = 0
+					local bool_30_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_29 = bit32.bor(bool_29, 0b0000000000000001)
+						bool_30 = bit32.bor(bool_30, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_29 = bit32.bor(bool_29, 0b0000000000000010)
+						bool_30 = bit32.bor(bool_30, 0b0000000000000010)
 						local len_54 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_54)
 						alloc(len_54)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_54)
 					end
-					buffer.writeu8(outgoing_buff, bool_29_pos_1, bool_29)
+					buffer.writeu8(outgoing_buff, bool_30_pos_1, bool_30)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1558,20 +1567,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 35)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_30 = 0
-					local bool_30_pos_1 = alloc(1)
+					local bool_31 = 0
+					local bool_31_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_30 = bit32.bor(bool_30, 0b0000000000000001)
+						bool_31 = bit32.bor(bool_31, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_30 = bit32.bor(bool_30, 0b0000000000000010)
+						bool_31 = bit32.bor(bool_31, 0b0000000000000010)
 						local len_56 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_56)
 						alloc(len_56)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_56)
 					end
-					buffer.writeu8(outgoing_buff, bool_30_pos_1, bool_30)
+					buffer.writeu8(outgoing_buff, bool_31_pos_1, bool_31)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1611,20 +1620,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 24)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_31 = 0
-					local bool_31_pos_1 = alloc(1)
+					local bool_32 = 0
+					local bool_32_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_31 = bit32.bor(bool_31, 0b0000000000000001)
+						bool_32 = bit32.bor(bool_32, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_31 = bit32.bor(bool_31, 0b0000000000000010)
+						bool_32 = bit32.bor(bool_32, 0b0000000000000010)
 						local len_63 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_63)
 						alloc(len_63)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_63)
 					end
-					buffer.writeu8(outgoing_buff, bool_31_pos_1, bool_31)
+					buffer.writeu8(outgoing_buff, bool_32_pos_1, bool_32)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1640,20 +1649,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 30)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_32 = 0
-					local bool_32_pos_1 = alloc(1)
+					local bool_33 = 0
+					local bool_33_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_32 = bit32.bor(bool_32, 0b0000000000000001)
+						bool_33 = bit32.bor(bool_33, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_32 = bit32.bor(bool_32, 0b0000000000000010)
+						bool_33 = bit32.bor(bool_33, 0b0000000000000010)
 						local len_64 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_64)
 						alloc(len_64)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_64)
 					end
-					buffer.writeu8(outgoing_buff, bool_32_pos_1, bool_32)
+					buffer.writeu8(outgoing_buff, bool_33_pos_1, bool_33)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1669,20 +1678,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 32)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_33 = 0
-					local bool_33_pos_1 = alloc(1)
+					local bool_34 = 0
+					local bool_34_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_33 = bit32.bor(bool_33, 0b0000000000000001)
+						bool_34 = bit32.bor(bool_34, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_33 = bit32.bor(bool_33, 0b0000000000000010)
+						bool_34 = bit32.bor(bool_34, 0b0000000000000010)
 						local len_65 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_65)
 						alloc(len_65)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_65)
 					end
-					buffer.writeu8(outgoing_buff, bool_33_pos_1, bool_33)
+					buffer.writeu8(outgoing_buff, bool_34_pos_1, bool_34)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1702,20 +1711,20 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					buffer.writeu8(outgoing_buff, outgoing_apos, 34)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
-					local bool_34 = 0
-					local bool_34_pos_1 = alloc(1)
+					local bool_35 = 0
+					local bool_35_pos_1 = alloc(1)
 					if ret_1["ok"] then
-						bool_34 = bit32.bor(bool_34, 0b0000000000000001)
+						bool_35 = bit32.bor(bool_35, 0b0000000000000001)
 					end
 					if ret_1["error"] ~= nil then
-						bool_34 = bit32.bor(bool_34, 0b0000000000000010)
+						bool_35 = bit32.bor(bool_35, 0b0000000000000010)
 						local len_67 = #ret_1["error"]
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, len_67)
 						alloc(len_67)
 						buffer.writestring(outgoing_buff, outgoing_apos, ret_1["error"], len_67)
 					end
-					buffer.writeu8(outgoing_buff, bool_34_pos_1, bool_34)
+					buffer.writeu8(outgoing_buff, bool_35_pos_1, bool_35)
 					player_map[player_2] = save()
 				end, player, call_id, value)
 			end
@@ -1730,8 +1739,8 @@ unreliable[1].OnServerEvent:Connect(function(player, buff, inst) -- mouse_click
 	incoming_read = 0
 	incoming_ipos = 0
 	local value
-	local bool_35 = buffer.readu8(incoming_buff, read(1))
-	if bit32.btest(bool_35, 0b0000000000000001) then
+	local bool_36 = buffer.readu8(incoming_buff, read(1))
+	if bit32.btest(bool_36, 0b0000000000000001) then
 		value = "attack"
 	else
 		value = "use"
@@ -1761,25 +1770,25 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
-			local bool_36 = 0
-			local bool_36_pos_1 = alloc(1)
+			local bool_37 = 0
+			local bool_37_pos_1 = alloc(1)
 			if value["target"] ~= nil then
-				bool_36 = bit32.bor(bool_36, 0b0000000000000001)
+				bool_37 = bit32.bor(bool_37, 0b0000000000000001)
 				assert(value["target"]:IsA("Player"), "received instance is not of the Player class!")
 				table.insert(outgoing_inst, value["target"])
 			end
 			if value["inventory"] ~= nil then
-				bool_36 = bit32.bor(bool_36, 0b0000000000000010)
+				bool_37 = bit32.bor(bool_37, 0b0000000000000010)
 				local len_68 = #value["inventory"]
 				assert(len_68 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_68)
 				for i_9 = 1, len_68 do
-					local bool_37 = 0
-					local bool_37_pos_1 = alloc(1)
+					local bool_38 = 0
+					local bool_38_pos_1 = alloc(1)
 					local val_10 = value["inventory"][i_9]
 					if val_10["kind"] == "empty" then
-						bool_37 = bit32.bor(bool_37, 0b0000000000000001)
+						bool_38 = bit32.bor(bool_38, 0b0000000000000001)
 					elseif val_10["kind"] == "item" then
 						local _
 						local len_69 = #val_10["item_id"]
@@ -1790,21 +1799,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_10["amount"])
 						if val_10["data"] ~= nil then
-							bool_37 = bit32.bor(bool_37, 0b0000000000000010)
+							bool_38 = bit32.bor(bool_38, 0b0000000000000010)
 							table.insert(outgoing_inst, val_10["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_37_pos_1, bool_37)
+					buffer.writeu8(outgoing_buff, bool_38_pos_1, bool_38)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_36 = bit32.bor(bool_36, 0b0000000000000100)
+				bool_37 = bit32.bor(bool_37, 0b0000000000000100)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_36_pos_1, bool_36)
+			buffer.writeu8(outgoing_buff, bool_37_pos_1, bool_37)
 			player_map[player] = save()
 		end,
 		fire_all = function(value: ({
@@ -1822,25 +1831,25 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
-			local bool_38 = 0
-			local bool_38_pos_1 = alloc(1)
+			local bool_39 = 0
+			local bool_39_pos_1 = alloc(1)
 			if value["target"] ~= nil then
-				bool_38 = bit32.bor(bool_38, 0b0000000000000001)
+				bool_39 = bit32.bor(bool_39, 0b0000000000000001)
 				assert(value["target"]:IsA("Player"), "received instance is not of the Player class!")
 				table.insert(outgoing_inst, value["target"])
 			end
 			if value["inventory"] ~= nil then
-				bool_38 = bit32.bor(bool_38, 0b0000000000000010)
+				bool_39 = bit32.bor(bool_39, 0b0000000000000010)
 				local len_70 = #value["inventory"]
 				assert(len_70 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_70)
 				for i_10 = 1, len_70 do
-					local bool_39 = 0
-					local bool_39_pos_1 = alloc(1)
+					local bool_40 = 0
+					local bool_40_pos_1 = alloc(1)
 					local val_11 = value["inventory"][i_10]
 					if val_11["kind"] == "empty" then
-						bool_39 = bit32.bor(bool_39, 0b0000000000000001)
+						bool_40 = bit32.bor(bool_40, 0b0000000000000001)
 					elseif val_11["kind"] == "item" then
 						local _
 						local len_71 = #val_11["item_id"]
@@ -1851,21 +1860,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_11["amount"])
 						if val_11["data"] ~= nil then
-							bool_39 = bit32.bor(bool_39, 0b0000000000000010)
+							bool_40 = bit32.bor(bool_40, 0b0000000000000010)
 							table.insert(outgoing_inst, val_11["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_39_pos_1, bool_39)
+					buffer.writeu8(outgoing_buff, bool_40_pos_1, bool_40)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_38 = bit32.bor(bool_38, 0b0000000000000100)
+				bool_39 = bit32.bor(bool_39, 0b0000000000000100)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_38_pos_1, bool_38)
+			buffer.writeu8(outgoing_buff, bool_39_pos_1, bool_39)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -1890,25 +1899,25 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
-			local bool_40 = 0
-			local bool_40_pos_1 = alloc(1)
+			local bool_41 = 0
+			local bool_41_pos_1 = alloc(1)
 			if value["target"] ~= nil then
-				bool_40 = bit32.bor(bool_40, 0b0000000000000001)
+				bool_41 = bit32.bor(bool_41, 0b0000000000000001)
 				assert(value["target"]:IsA("Player"), "received instance is not of the Player class!")
 				table.insert(outgoing_inst, value["target"])
 			end
 			if value["inventory"] ~= nil then
-				bool_40 = bit32.bor(bool_40, 0b0000000000000010)
+				bool_41 = bit32.bor(bool_41, 0b0000000000000010)
 				local len_72 = #value["inventory"]
 				assert(len_72 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_72)
 				for i_11 = 1, len_72 do
-					local bool_41 = 0
-					local bool_41_pos_1 = alloc(1)
+					local bool_42 = 0
+					local bool_42_pos_1 = alloc(1)
 					local val_12 = value["inventory"][i_11]
 					if val_12["kind"] == "empty" then
-						bool_41 = bit32.bor(bool_41, 0b0000000000000001)
+						bool_42 = bit32.bor(bool_42, 0b0000000000000001)
 					elseif val_12["kind"] == "item" then
 						local _
 						local len_73 = #val_12["item_id"]
@@ -1919,21 +1928,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_12["amount"])
 						if val_12["data"] ~= nil then
-							bool_41 = bit32.bor(bool_41, 0b0000000000000010)
+							bool_42 = bit32.bor(bool_42, 0b0000000000000010)
 							table.insert(outgoing_inst, val_12["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_41_pos_1, bool_41)
+					buffer.writeu8(outgoing_buff, bool_42_pos_1, bool_42)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_40 = bit32.bor(bool_40, 0b0000000000000100)
+				bool_41 = bit32.bor(bool_41, 0b0000000000000100)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_40_pos_1, bool_40)
+			buffer.writeu8(outgoing_buff, bool_41_pos_1, bool_41)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -1960,25 +1969,25 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
-			local bool_42 = 0
-			local bool_42_pos_1 = alloc(1)
+			local bool_43 = 0
+			local bool_43_pos_1 = alloc(1)
 			if value["target"] ~= nil then
-				bool_42 = bit32.bor(bool_42, 0b0000000000000001)
+				bool_43 = bit32.bor(bool_43, 0b0000000000000001)
 				assert(value["target"]:IsA("Player"), "received instance is not of the Player class!")
 				table.insert(outgoing_inst, value["target"])
 			end
 			if value["inventory"] ~= nil then
-				bool_42 = bit32.bor(bool_42, 0b0000000000000010)
+				bool_43 = bit32.bor(bool_43, 0b0000000000000010)
 				local len_74 = #value["inventory"]
 				assert(len_74 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_74)
 				for i_12 = 1, len_74 do
-					local bool_43 = 0
-					local bool_43_pos_1 = alloc(1)
+					local bool_44 = 0
+					local bool_44_pos_1 = alloc(1)
 					local val_13 = value["inventory"][i_12]
 					if val_13["kind"] == "empty" then
-						bool_43 = bit32.bor(bool_43, 0b0000000000000001)
+						bool_44 = bit32.bor(bool_44, 0b0000000000000001)
 					elseif val_13["kind"] == "item" then
 						local _
 						local len_75 = #val_13["item_id"]
@@ -1989,21 +1998,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_13["amount"])
 						if val_13["data"] ~= nil then
-							bool_43 = bit32.bor(bool_43, 0b0000000000000010)
+							bool_44 = bit32.bor(bool_44, 0b0000000000000010)
 							table.insert(outgoing_inst, val_13["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_43_pos_1, bool_43)
+					buffer.writeu8(outgoing_buff, bool_44_pos_1, bool_44)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_42 = bit32.bor(bool_42, 0b0000000000000100)
+				bool_43 = bit32.bor(bool_43, 0b0000000000000100)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_42_pos_1, bool_42)
+			buffer.writeu8(outgoing_buff, bool_43_pos_1, bool_43)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -2028,25 +2037,25 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
-			local bool_44 = 0
-			local bool_44_pos_1 = alloc(1)
+			local bool_45 = 0
+			local bool_45_pos_1 = alloc(1)
 			if value["target"] ~= nil then
-				bool_44 = bit32.bor(bool_44, 0b0000000000000001)
+				bool_45 = bit32.bor(bool_45, 0b0000000000000001)
 				assert(value["target"]:IsA("Player"), "received instance is not of the Player class!")
 				table.insert(outgoing_inst, value["target"])
 			end
 			if value["inventory"] ~= nil then
-				bool_44 = bit32.bor(bool_44, 0b0000000000000010)
+				bool_45 = bit32.bor(bool_45, 0b0000000000000010)
 				local len_76 = #value["inventory"]
 				assert(len_76 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_76)
 				for i_13 = 1, len_76 do
-					local bool_45 = 0
-					local bool_45_pos_1 = alloc(1)
+					local bool_46 = 0
+					local bool_46_pos_1 = alloc(1)
 					local val_14 = value["inventory"][i_13]
 					if val_14["kind"] == "empty" then
-						bool_45 = bit32.bor(bool_45, 0b0000000000000001)
+						bool_46 = bit32.bor(bool_46, 0b0000000000000001)
 					elseif val_14["kind"] == "item" then
 						local _
 						local len_77 = #val_14["item_id"]
@@ -2057,21 +2066,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_14["amount"])
 						if val_14["data"] ~= nil then
-							bool_45 = bit32.bor(bool_45, 0b0000000000000010)
+							bool_46 = bit32.bor(bool_46, 0b0000000000000010)
 							table.insert(outgoing_inst, val_14["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_45_pos_1, bool_45)
+					buffer.writeu8(outgoing_buff, bool_46_pos_1, bool_46)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_44 = bit32.bor(bool_44, 0b0000000000000100)
+				bool_45 = bit32.bor(bool_45, 0b0000000000000100)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_44_pos_1, bool_44)
+			buffer.writeu8(outgoing_buff, bool_45_pos_1, bool_45)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -2097,20 +2106,20 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
-			local bool_46 = 0
-			local bool_46_pos_1 = alloc(1)
+			local bool_47 = 0
+			local bool_47_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
-				bool_46 = bit32.bor(bool_46, 0b0000000000000001)
+				bool_47 = bit32.bor(bool_47, 0b0000000000000001)
 				local len_78 = #value["inventory"]
 				assert(len_78 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_78)
 				for i_14 = 1, len_78 do
-					local bool_47 = 0
-					local bool_47_pos_1 = alloc(1)
+					local bool_48 = 0
+					local bool_48_pos_1 = alloc(1)
 					local val_15 = value["inventory"][i_14]
 					if val_15["kind"] == "empty" then
-						bool_47 = bit32.bor(bool_47, 0b0000000000000001)
+						bool_48 = bit32.bor(bool_48, 0b0000000000000001)
 					elseif val_15["kind"] == "item" then
 						local _
 						local len_79 = #val_15["item_id"]
@@ -2121,21 +2130,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_15["amount"])
 						if val_15["data"] ~= nil then
-							bool_47 = bit32.bor(bool_47, 0b0000000000000010)
+							bool_48 = bit32.bor(bool_48, 0b0000000000000010)
 							table.insert(outgoing_inst, val_15["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_47_pos_1, bool_47)
+					buffer.writeu8(outgoing_buff, bool_48_pos_1, bool_48)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_46 = bit32.bor(bool_46, 0b0000000000000010)
+				bool_47 = bit32.bor(bool_47, 0b0000000000000010)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_46_pos_1, bool_46)
+			buffer.writeu8(outgoing_buff, bool_47_pos_1, bool_47)
 			player_map[player] = save()
 		end,
 		fire_all = function(value: ({
@@ -2152,20 +2161,20 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
-			local bool_48 = 0
-			local bool_48_pos_1 = alloc(1)
+			local bool_49 = 0
+			local bool_49_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
-				bool_48 = bit32.bor(bool_48, 0b0000000000000001)
+				bool_49 = bit32.bor(bool_49, 0b0000000000000001)
 				local len_80 = #value["inventory"]
 				assert(len_80 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_80)
 				for i_15 = 1, len_80 do
-					local bool_49 = 0
-					local bool_49_pos_1 = alloc(1)
+					local bool_50 = 0
+					local bool_50_pos_1 = alloc(1)
 					local val_16 = value["inventory"][i_15]
 					if val_16["kind"] == "empty" then
-						bool_49 = bit32.bor(bool_49, 0b0000000000000001)
+						bool_50 = bit32.bor(bool_50, 0b0000000000000001)
 					elseif val_16["kind"] == "item" then
 						local _
 						local len_81 = #val_16["item_id"]
@@ -2176,21 +2185,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_16["amount"])
 						if val_16["data"] ~= nil then
-							bool_49 = bit32.bor(bool_49, 0b0000000000000010)
+							bool_50 = bit32.bor(bool_50, 0b0000000000000010)
 							table.insert(outgoing_inst, val_16["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_49_pos_1, bool_49)
+					buffer.writeu8(outgoing_buff, bool_50_pos_1, bool_50)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_48 = bit32.bor(bool_48, 0b0000000000000010)
+				bool_49 = bit32.bor(bool_49, 0b0000000000000010)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_48_pos_1, bool_48)
+			buffer.writeu8(outgoing_buff, bool_49_pos_1, bool_49)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -2214,20 +2223,20 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
-			local bool_50 = 0
-			local bool_50_pos_1 = alloc(1)
+			local bool_51 = 0
+			local bool_51_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
-				bool_50 = bit32.bor(bool_50, 0b0000000000000001)
+				bool_51 = bit32.bor(bool_51, 0b0000000000000001)
 				local len_82 = #value["inventory"]
 				assert(len_82 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_82)
 				for i_16 = 1, len_82 do
-					local bool_51 = 0
-					local bool_51_pos_1 = alloc(1)
+					local bool_52 = 0
+					local bool_52_pos_1 = alloc(1)
 					local val_17 = value["inventory"][i_16]
 					if val_17["kind"] == "empty" then
-						bool_51 = bit32.bor(bool_51, 0b0000000000000001)
+						bool_52 = bit32.bor(bool_52, 0b0000000000000001)
 					elseif val_17["kind"] == "item" then
 						local _
 						local len_83 = #val_17["item_id"]
@@ -2238,21 +2247,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_17["amount"])
 						if val_17["data"] ~= nil then
-							bool_51 = bit32.bor(bool_51, 0b0000000000000010)
+							bool_52 = bit32.bor(bool_52, 0b0000000000000010)
 							table.insert(outgoing_inst, val_17["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_51_pos_1, bool_51)
+					buffer.writeu8(outgoing_buff, bool_52_pos_1, bool_52)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_50 = bit32.bor(bool_50, 0b0000000000000010)
+				bool_51 = bit32.bor(bool_51, 0b0000000000000010)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_50_pos_1, bool_50)
+			buffer.writeu8(outgoing_buff, bool_51_pos_1, bool_51)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -2278,20 +2287,20 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
-			local bool_52 = 0
-			local bool_52_pos_1 = alloc(1)
+			local bool_53 = 0
+			local bool_53_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
-				bool_52 = bit32.bor(bool_52, 0b0000000000000001)
+				bool_53 = bit32.bor(bool_53, 0b0000000000000001)
 				local len_84 = #value["inventory"]
 				assert(len_84 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_84)
 				for i_17 = 1, len_84 do
-					local bool_53 = 0
-					local bool_53_pos_1 = alloc(1)
+					local bool_54 = 0
+					local bool_54_pos_1 = alloc(1)
 					local val_18 = value["inventory"][i_17]
 					if val_18["kind"] == "empty" then
-						bool_53 = bit32.bor(bool_53, 0b0000000000000001)
+						bool_54 = bit32.bor(bool_54, 0b0000000000000001)
 					elseif val_18["kind"] == "item" then
 						local _
 						local len_85 = #val_18["item_id"]
@@ -2302,21 +2311,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_18["amount"])
 						if val_18["data"] ~= nil then
-							bool_53 = bit32.bor(bool_53, 0b0000000000000010)
+							bool_54 = bit32.bor(bool_54, 0b0000000000000010)
 							table.insert(outgoing_inst, val_18["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_53_pos_1, bool_53)
+					buffer.writeu8(outgoing_buff, bool_54_pos_1, bool_54)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_52 = bit32.bor(bool_52, 0b0000000000000010)
+				bool_53 = bit32.bor(bool_53, 0b0000000000000010)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_52_pos_1, bool_52)
+			buffer.writeu8(outgoing_buff, bool_53_pos_1, bool_53)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -2340,20 +2349,20 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
-			local bool_54 = 0
-			local bool_54_pos_1 = alloc(1)
+			local bool_55 = 0
+			local bool_55_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
-				bool_54 = bit32.bor(bool_54, 0b0000000000000001)
+				bool_55 = bit32.bor(bool_55, 0b0000000000000001)
 				local len_86 = #value["inventory"]
 				assert(len_86 <= 64, "value is more than 64!")
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, len_86)
 				for i_18 = 1, len_86 do
-					local bool_55 = 0
-					local bool_55_pos_1 = alloc(1)
+					local bool_56 = 0
+					local bool_56_pos_1 = alloc(1)
 					local val_19 = value["inventory"][i_18]
 					if val_19["kind"] == "empty" then
-						bool_55 = bit32.bor(bool_55, 0b0000000000000001)
+						bool_56 = bit32.bor(bool_56, 0b0000000000000001)
 					elseif val_19["kind"] == "item" then
 						local _
 						local len_87 = #val_19["item_id"]
@@ -2364,21 +2373,21 @@ local returns = {
 						alloc(2)
 						buffer.writeu16(outgoing_buff, outgoing_apos, val_19["amount"])
 						if val_19["data"] ~= nil then
-							bool_55 = bit32.bor(bool_55, 0b0000000000000010)
+							bool_56 = bit32.bor(bool_56, 0b0000000000000010)
 							table.insert(outgoing_inst, val_19["data"])
 						end
 					else
 						error("Invalid variant")
 					end
-					buffer.writeu8(outgoing_buff, bool_55_pos_1, bool_55)
+					buffer.writeu8(outgoing_buff, bool_56_pos_1, bool_56)
 				end
 			end
 			if value["id"] ~= nil then
-				bool_54 = bit32.bor(bool_54, 0b0000000000000010)
+				bool_55 = bit32.bor(bool_55, 0b0000000000000010)
 				alloc(4)
 				buffer.writeu32(outgoing_buff, outgoing_apos, value["id"])
 			end
-			buffer.writeu8(outgoing_buff, bool_54_pos_1, bool_54)
+			buffer.writeu8(outgoing_buff, bool_55_pos_1, bool_55)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -2421,8 +2430,8 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
-			local bool_56 = 0
-			local bool_56_pos_1 = alloc(1)
+			local bool_57 = 0
+			local bool_57_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_in)
 			alloc(4)
@@ -2435,7 +2444,7 @@ local returns = {
 			alloc(len_88)
 			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_88)
 			if bottom_text ~= nil then
-				bool_56 = bit32.bor(bool_56, 0b0000000000000001)
+				bool_57 = bit32.bor(bool_57, 0b0000000000000001)
 				local len_89 = #bottom_text
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_89)
@@ -2443,7 +2452,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_89)
 			end
 			if colour ~= nil then
-				bool_56 = bit32.bor(bool_56, 0b0000000000000010)
+				bool_57 = bit32.bor(bool_57, 0b0000000000000010)
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.R * 255)
 				alloc(1)
@@ -2451,15 +2460,15 @@ local returns = {
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.B * 255)
 			end
-			buffer.writeu8(outgoing_buff, bool_56_pos_1, bool_56)
+			buffer.writeu8(outgoing_buff, bool_57_pos_1, bool_57)
 			player_map[player] = save()
 		end,
 		fire_all = function(fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?))
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
-			local bool_57 = 0
-			local bool_57_pos_1 = alloc(1)
+			local bool_58 = 0
+			local bool_58_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_in)
 			alloc(4)
@@ -2472,7 +2481,7 @@ local returns = {
 			alloc(len_90)
 			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_90)
 			if bottom_text ~= nil then
-				bool_57 = bit32.bor(bool_57, 0b0000000000000001)
+				bool_58 = bit32.bor(bool_58, 0b0000000000000001)
 				local len_91 = #bottom_text
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_91)
@@ -2480,7 +2489,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_91)
 			end
 			if colour ~= nil then
-				bool_57 = bit32.bor(bool_57, 0b0000000000000010)
+				bool_58 = bit32.bor(bool_58, 0b0000000000000010)
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.R * 255)
 				alloc(1)
@@ -2488,7 +2497,7 @@ local returns = {
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.B * 255)
 			end
-			buffer.writeu8(outgoing_buff, bool_57_pos_1, bool_57)
+			buffer.writeu8(outgoing_buff, bool_58_pos_1, bool_58)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -2502,8 +2511,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
-			local bool_58 = 0
-			local bool_58_pos_1 = alloc(1)
+			local bool_59 = 0
+			local bool_59_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_in)
 			alloc(4)
@@ -2516,7 +2525,7 @@ local returns = {
 			alloc(len_92)
 			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_92)
 			if bottom_text ~= nil then
-				bool_58 = bit32.bor(bool_58, 0b0000000000000001)
+				bool_59 = bit32.bor(bool_59, 0b0000000000000001)
 				local len_93 = #bottom_text
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_93)
@@ -2524,7 +2533,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_93)
 			end
 			if colour ~= nil then
-				bool_58 = bit32.bor(bool_58, 0b0000000000000010)
+				bool_59 = bit32.bor(bool_59, 0b0000000000000010)
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.R * 255)
 				alloc(1)
@@ -2532,7 +2541,7 @@ local returns = {
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.B * 255)
 			end
-			buffer.writeu8(outgoing_buff, bool_58_pos_1, bool_58)
+			buffer.writeu8(outgoing_buff, bool_59_pos_1, bool_59)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -2548,8 +2557,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
-			local bool_59 = 0
-			local bool_59_pos_1 = alloc(1)
+			local bool_60 = 0
+			local bool_60_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_in)
 			alloc(4)
@@ -2562,7 +2571,7 @@ local returns = {
 			alloc(len_94)
 			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_94)
 			if bottom_text ~= nil then
-				bool_59 = bit32.bor(bool_59, 0b0000000000000001)
+				bool_60 = bit32.bor(bool_60, 0b0000000000000001)
 				local len_95 = #bottom_text
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_95)
@@ -2570,7 +2579,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_95)
 			end
 			if colour ~= nil then
-				bool_59 = bit32.bor(bool_59, 0b0000000000000010)
+				bool_60 = bit32.bor(bool_60, 0b0000000000000010)
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.R * 255)
 				alloc(1)
@@ -2578,7 +2587,7 @@ local returns = {
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.B * 255)
 			end
-			buffer.writeu8(outgoing_buff, bool_59_pos_1, bool_59)
+			buffer.writeu8(outgoing_buff, bool_60_pos_1, bool_60)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -2592,8 +2601,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
-			local bool_60 = 0
-			local bool_60_pos_1 = alloc(1)
+			local bool_61 = 0
+			local bool_61_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, fade_in)
 			alloc(4)
@@ -2606,7 +2615,7 @@ local returns = {
 			alloc(len_96)
 			buffer.writestring(outgoing_buff, outgoing_apos, top_text, len_96)
 			if bottom_text ~= nil then
-				bool_60 = bit32.bor(bool_60, 0b0000000000000001)
+				bool_61 = bit32.bor(bool_61, 0b0000000000000001)
 				local len_97 = #bottom_text
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_97)
@@ -2614,7 +2623,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, bottom_text, len_97)
 			end
 			if colour ~= nil then
-				bool_60 = bit32.bor(bool_60, 0b0000000000000010)
+				bool_61 = bit32.bor(bool_61, 0b0000000000000010)
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.R * 255)
 				alloc(1)
@@ -2622,7 +2631,7 @@ local returns = {
 				alloc(1)
 				buffer.writeu8(outgoing_buff, outgoing_apos, colour.B * 255)
 			end
-			buffer.writeu8(outgoing_buff, bool_60_pos_1, bool_60)
+			buffer.writeu8(outgoing_buff, bool_61_pos_1, bool_61)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -2681,8 +2690,8 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
-			local bool_61 = 0
-			local bool_61_pos_1 = alloc(1)
+			local bool_62 = 0
+			local bool_62_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
 			local len_98 = #params["icon"]
@@ -2696,7 +2705,7 @@ local returns = {
 			alloc(len_99)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_99)
 			if params["text_inputs"] ~= nil then
-				bool_61 = bit32.bor(bool_61, 0b0000000000000001)
+				bool_62 = bit32.bor(bool_62, 0b0000000000000001)
 				local len_100 = #params["text_inputs"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_100)
@@ -2715,13 +2724,13 @@ local returns = {
 				end
 			end
 			if params["buttons"] ~= nil then
-				bool_61 = bit32.bor(bool_61, 0b0000000000000010)
+				bool_62 = bit32.bor(bool_62, 0b0000000000000010)
 				local len_103 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_103)
 				for i_20 = 1, len_103 do
-					local bool_62 = 0
-					local bool_62_pos_1 = alloc(1)
+					local bool_63 = 0
+					local bool_63_pos_1 = alloc(1)
 					local val_21 = params["buttons"][i_20]
 					local len_104 = #val_21["text"]
 					alloc(2)
@@ -2735,14 +2744,14 @@ local returns = {
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_21["colour"].B * 255)
 					if val_21["button_progress_time"] ~= nil then
-						bool_62 = bit32.bor(bool_62, 0b0000000000000001)
+						bool_63 = bit32.bor(bool_63, 0b0000000000000001)
 						alloc(4)
 						buffer.writef32(outgoing_buff, outgoing_apos, val_21["button_progress_time"])
 					end
-					buffer.writeu8(outgoing_buff, bool_62_pos_1, bool_62)
+					buffer.writeu8(outgoing_buff, bool_63_pos_1, bool_63)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_61_pos_1, bool_61)
+			buffer.writeu8(outgoing_buff, bool_62_pos_1, bool_62)
 			player_map[player] = save()
 		end,
 		fire_all = function(popup_id: (number), params: ({
@@ -2761,8 +2770,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
-			local bool_63 = 0
-			local bool_63_pos_1 = alloc(1)
+			local bool_64 = 0
+			local bool_64_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
 			local len_105 = #params["icon"]
@@ -2776,7 +2785,7 @@ local returns = {
 			alloc(len_106)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_106)
 			if params["text_inputs"] ~= nil then
-				bool_63 = bit32.bor(bool_63, 0b0000000000000001)
+				bool_64 = bit32.bor(bool_64, 0b0000000000000001)
 				local len_107 = #params["text_inputs"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_107)
@@ -2795,13 +2804,13 @@ local returns = {
 				end
 			end
 			if params["buttons"] ~= nil then
-				bool_63 = bit32.bor(bool_63, 0b0000000000000010)
+				bool_64 = bit32.bor(bool_64, 0b0000000000000010)
 				local len_110 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_110)
 				for i_22 = 1, len_110 do
-					local bool_64 = 0
-					local bool_64_pos_1 = alloc(1)
+					local bool_65 = 0
+					local bool_65_pos_1 = alloc(1)
 					local val_23 = params["buttons"][i_22]
 					local len_111 = #val_23["text"]
 					alloc(2)
@@ -2815,14 +2824,14 @@ local returns = {
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_23["colour"].B * 255)
 					if val_23["button_progress_time"] ~= nil then
-						bool_64 = bit32.bor(bool_64, 0b0000000000000001)
+						bool_65 = bit32.bor(bool_65, 0b0000000000000001)
 						alloc(4)
 						buffer.writef32(outgoing_buff, outgoing_apos, val_23["button_progress_time"])
 					end
-					buffer.writeu8(outgoing_buff, bool_64_pos_1, bool_64)
+					buffer.writeu8(outgoing_buff, bool_65_pos_1, bool_65)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_63_pos_1, bool_63)
+			buffer.writeu8(outgoing_buff, bool_64_pos_1, bool_64)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -2848,8 +2857,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
-			local bool_65 = 0
-			local bool_65_pos_1 = alloc(1)
+			local bool_66 = 0
+			local bool_66_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
 			local len_112 = #params["icon"]
@@ -2863,7 +2872,7 @@ local returns = {
 			alloc(len_113)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_113)
 			if params["text_inputs"] ~= nil then
-				bool_65 = bit32.bor(bool_65, 0b0000000000000001)
+				bool_66 = bit32.bor(bool_66, 0b0000000000000001)
 				local len_114 = #params["text_inputs"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_114)
@@ -2882,13 +2891,13 @@ local returns = {
 				end
 			end
 			if params["buttons"] ~= nil then
-				bool_65 = bit32.bor(bool_65, 0b0000000000000010)
+				bool_66 = bit32.bor(bool_66, 0b0000000000000010)
 				local len_117 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_117)
 				for i_24 = 1, len_117 do
-					local bool_66 = 0
-					local bool_66_pos_1 = alloc(1)
+					local bool_67 = 0
+					local bool_67_pos_1 = alloc(1)
 					local val_25 = params["buttons"][i_24]
 					local len_118 = #val_25["text"]
 					alloc(2)
@@ -2902,14 +2911,14 @@ local returns = {
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_25["colour"].B * 255)
 					if val_25["button_progress_time"] ~= nil then
-						bool_66 = bit32.bor(bool_66, 0b0000000000000001)
+						bool_67 = bit32.bor(bool_67, 0b0000000000000001)
 						alloc(4)
 						buffer.writef32(outgoing_buff, outgoing_apos, val_25["button_progress_time"])
 					end
-					buffer.writeu8(outgoing_buff, bool_66_pos_1, bool_66)
+					buffer.writeu8(outgoing_buff, bool_67_pos_1, bool_67)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_65_pos_1, bool_65)
+			buffer.writeu8(outgoing_buff, bool_66_pos_1, bool_66)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -2937,8 +2946,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
-			local bool_67 = 0
-			local bool_67_pos_1 = alloc(1)
+			local bool_68 = 0
+			local bool_68_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
 			local len_119 = #params["icon"]
@@ -2952,7 +2961,7 @@ local returns = {
 			alloc(len_120)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_120)
 			if params["text_inputs"] ~= nil then
-				bool_67 = bit32.bor(bool_67, 0b0000000000000001)
+				bool_68 = bit32.bor(bool_68, 0b0000000000000001)
 				local len_121 = #params["text_inputs"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_121)
@@ -2971,13 +2980,13 @@ local returns = {
 				end
 			end
 			if params["buttons"] ~= nil then
-				bool_67 = bit32.bor(bool_67, 0b0000000000000010)
+				bool_68 = bit32.bor(bool_68, 0b0000000000000010)
 				local len_124 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_124)
 				for i_26 = 1, len_124 do
-					local bool_68 = 0
-					local bool_68_pos_1 = alloc(1)
+					local bool_69 = 0
+					local bool_69_pos_1 = alloc(1)
 					local val_27 = params["buttons"][i_26]
 					local len_125 = #val_27["text"]
 					alloc(2)
@@ -2991,14 +3000,14 @@ local returns = {
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_27["colour"].B * 255)
 					if val_27["button_progress_time"] ~= nil then
-						bool_68 = bit32.bor(bool_68, 0b0000000000000001)
+						bool_69 = bit32.bor(bool_69, 0b0000000000000001)
 						alloc(4)
 						buffer.writef32(outgoing_buff, outgoing_apos, val_27["button_progress_time"])
 					end
-					buffer.writeu8(outgoing_buff, bool_68_pos_1, bool_68)
+					buffer.writeu8(outgoing_buff, bool_69_pos_1, bool_69)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_67_pos_1, bool_67)
+			buffer.writeu8(outgoing_buff, bool_68_pos_1, bool_68)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -3024,8 +3033,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
-			local bool_69 = 0
-			local bool_69_pos_1 = alloc(1)
+			local bool_70 = 0
+			local bool_70_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, popup_id)
 			local len_126 = #params["icon"]
@@ -3039,7 +3048,7 @@ local returns = {
 			alloc(len_127)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_127)
 			if params["text_inputs"] ~= nil then
-				bool_69 = bit32.bor(bool_69, 0b0000000000000001)
+				bool_70 = bit32.bor(bool_70, 0b0000000000000001)
 				local len_128 = #params["text_inputs"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_128)
@@ -3058,13 +3067,13 @@ local returns = {
 				end
 			end
 			if params["buttons"] ~= nil then
-				bool_69 = bit32.bor(bool_69, 0b0000000000000010)
+				bool_70 = bit32.bor(bool_70, 0b0000000000000010)
 				local len_131 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_131)
 				for i_28 = 1, len_131 do
-					local bool_70 = 0
-					local bool_70_pos_1 = alloc(1)
+					local bool_71 = 0
+					local bool_71_pos_1 = alloc(1)
 					local val_29 = params["buttons"][i_28]
 					local len_132 = #val_29["text"]
 					alloc(2)
@@ -3078,14 +3087,14 @@ local returns = {
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_29["colour"].B * 255)
 					if val_29["button_progress_time"] ~= nil then
-						bool_70 = bit32.bor(bool_70, 0b0000000000000001)
+						bool_71 = bit32.bor(bool_71, 0b0000000000000001)
 						alloc(4)
 						buffer.writef32(outgoing_buff, outgoing_apos, val_29["button_progress_time"])
 					end
-					buffer.writeu8(outgoing_buff, bool_70_pos_1, bool_70)
+					buffer.writeu8(outgoing_buff, bool_71_pos_1, bool_71)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_69_pos_1, bool_69)
+			buffer.writeu8(outgoing_buff, bool_70_pos_1, bool_70)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -3195,8 +3204,8 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
-			local bool_71 = 0
-			local bool_71_pos_1 = alloc(1)
+			local bool_72 = 0
+			local bool_72_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
 			local len_138 = #params["icon"]
@@ -3210,7 +3219,7 @@ local returns = {
 			alloc(len_139)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_139)
 			if params["buttons"] ~= nil then
-				bool_71 = bit32.bor(bool_71, 0b0000000000000001)
+				bool_72 = bit32.bor(bool_72, 0b0000000000000001)
 				local len_140 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_140)
@@ -3229,7 +3238,7 @@ local returns = {
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_30["text_colour"].B * 255)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_71_pos_1, bool_71)
+			buffer.writeu8(outgoing_buff, bool_72_pos_1, bool_72)
 			player_map[player] = save()
 		end,
 		fire_all = function(large_notification_id: (number), params: ({
@@ -3243,8 +3252,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
-			local bool_72 = 0
-			local bool_72_pos_1 = alloc(1)
+			local bool_73 = 0
+			local bool_73_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
 			local len_142 = #params["icon"]
@@ -3258,7 +3267,7 @@ local returns = {
 			alloc(len_143)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_143)
 			if params["buttons"] ~= nil then
-				bool_72 = bit32.bor(bool_72, 0b0000000000000001)
+				bool_73 = bit32.bor(bool_73, 0b0000000000000001)
 				local len_144 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_144)
@@ -3277,7 +3286,7 @@ local returns = {
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_31["text_colour"].B * 255)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_72_pos_1, bool_72)
+			buffer.writeu8(outgoing_buff, bool_73_pos_1, bool_73)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -3298,8 +3307,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
-			local bool_73 = 0
-			local bool_73_pos_1 = alloc(1)
+			local bool_74 = 0
+			local bool_74_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
 			local len_146 = #params["icon"]
@@ -3313,7 +3322,7 @@ local returns = {
 			alloc(len_147)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_147)
 			if params["buttons"] ~= nil then
-				bool_73 = bit32.bor(bool_73, 0b0000000000000001)
+				bool_74 = bit32.bor(bool_74, 0b0000000000000001)
 				local len_148 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_148)
@@ -3332,7 +3341,7 @@ local returns = {
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_32["text_colour"].B * 255)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_73_pos_1, bool_73)
+			buffer.writeu8(outgoing_buff, bool_74_pos_1, bool_74)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -3355,8 +3364,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
-			local bool_74 = 0
-			local bool_74_pos_1 = alloc(1)
+			local bool_75 = 0
+			local bool_75_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
 			local len_150 = #params["icon"]
@@ -3370,7 +3379,7 @@ local returns = {
 			alloc(len_151)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_151)
 			if params["buttons"] ~= nil then
-				bool_74 = bit32.bor(bool_74, 0b0000000000000001)
+				bool_75 = bit32.bor(bool_75, 0b0000000000000001)
 				local len_152 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_152)
@@ -3389,7 +3398,7 @@ local returns = {
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_33["text_colour"].B * 255)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_74_pos_1, bool_74)
+			buffer.writeu8(outgoing_buff, bool_75_pos_1, bool_75)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -3410,8 +3419,8 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
-			local bool_75 = 0
-			local bool_75_pos_1 = alloc(1)
+			local bool_76 = 0
+			local bool_76_pos_1 = alloc(1)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, large_notification_id)
 			local len_154 = #params["icon"]
@@ -3425,7 +3434,7 @@ local returns = {
 			alloc(len_155)
 			buffer.writestring(outgoing_buff, outgoing_apos, params["text"], len_155)
 			if params["buttons"] ~= nil then
-				bool_75 = bit32.bor(bool_75, 0b0000000000000001)
+				bool_76 = bit32.bor(bool_76, 0b0000000000000001)
 				local len_156 = #params["buttons"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_156)
@@ -3444,7 +3453,7 @@ local returns = {
 					buffer.writeu8(outgoing_buff, outgoing_apos, val_34["text_colour"].B * 255)
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_75_pos_1, bool_75)
+			buffer.writeu8(outgoing_buff, bool_76_pos_1, bool_76)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -3963,22 +3972,6 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
-			local bool_76 = 0
-			local bool_76_pos_1 = alloc(1)
-			if cube ~= nil then
-				bool_76 = bit32.bor(bool_76, 0b0000000000000001)
-				assert(cube:IsA("Part"), "received instance is not of the Part class!")
-				table.insert(outgoing_inst, cube)
-			end
-			alloc(4)
-			buffer.writef32(outgoing_buff, outgoing_apos, time_fraction)
-			buffer.writeu8(outgoing_buff, bool_76_pos_1, bool_76)
-			player_map[player] = save()
-		end,
-		fire_all = function(cube: ((Part)?), time_fraction: (number))
-			load_empty()
-			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
 			local bool_77 = 0
 			local bool_77_pos_1 = alloc(1)
 			if cube ~= nil then
@@ -3989,16 +3982,9 @@ local returns = {
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, time_fraction)
 			buffer.writeu8(outgoing_buff, bool_77_pos_1, bool_77)
-			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
-			for _, player in Players:GetPlayers() do
-				load_player(player)
-				alloc(used)
-				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
-				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
-				player_map[player] = save()
-			end
+			player_map[player] = save()
 		end,
-		fire_except = function(except: Player, cube: ((Part)?), time_fraction: (number))
+		fire_all = function(cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
@@ -4014,16 +4000,14 @@ local returns = {
 			buffer.writeu8(outgoing_buff, bool_78_pos_1, bool_78)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
-				if player ~= except then
-					load_player(player)
-					alloc(used)
-					buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
-					table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
-					player_map[player] = save()
-				end
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
 			end
 		end,
-		fire_list = function(list: { [unknown]: Player }, cube: ((Part)?), time_fraction: (number))
+		fire_except = function(except: Player, cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
@@ -4038,15 +4022,17 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, time_fraction)
 			buffer.writeu8(outgoing_buff, bool_79_pos_1, bool_79)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
-			for _, player in list do
-				load_player(player)
-				alloc(used)
-				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
-				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
-				player_map[player] = save()
+			for _, player in Players:GetPlayers() do
+				if player ~= except then
+					load_player(player)
+					alloc(used)
+					buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+					table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+					player_map[player] = save()
+				end
 			end
 		end,
-		fire_set = function(set: { [Player]: any }, cube: ((Part)?), time_fraction: (number))
+		fire_list = function(list: { [unknown]: Player }, cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
@@ -4060,6 +4046,29 @@ local returns = {
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, time_fraction)
 			buffer.writeu8(outgoing_buff, bool_80_pos_1, bool_80)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in list do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
+			end
+		end,
+		fire_set = function(set: { [Player]: any }, cube: ((Part)?), time_fraction: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
+			local bool_81 = 0
+			local bool_81_pos_1 = alloc(1)
+			if cube ~= nil then
+				bool_81 = bit32.bor(bool_81, 0b0000000000000001)
+				assert(cube:IsA("Part"), "received instance is not of the Part class!")
+				table.insert(outgoing_inst, cube)
+			end
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, time_fraction)
+			buffer.writeu8(outgoing_buff, bool_81_pos_1, bool_81)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -4876,10 +4885,10 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
-			local bool_81 = 0
-			local bool_81_pos_1 = alloc(1)
+			local bool_82 = 0
+			local bool_82_pos_1 = alloc(1)
 			if value ~= nil then
-				bool_81 = bit32.bor(bool_81, 0b0000000000000001)
+				bool_82 = bit32.bor(bool_82, 0b0000000000000001)
 				local len_198 = #value["id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_198)
@@ -4923,8 +4932,8 @@ local returns = {
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_205)
 				for i_39 = 1, len_205 do
-					local bool_82 = 0
-					local bool_82_pos_1 = alloc(1)
+					local bool_83 = 0
+					local bool_83_pos_1 = alloc(1)
 					local val_40 = value["members"][i_39]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_40["user_id"])
@@ -4965,9 +4974,9 @@ local returns = {
 					if len_pos_4 then
 						buffer.writeu16(outgoing_buff, len_pos_4, len_207 - 1)
 					else
-						bool_82 = bit32.bor(bool_82, 0b0000000000000001)
+						bool_83 = bit32.bor(bool_83, 0b0000000000000001)
 					end
-					buffer.writeu8(outgoing_buff, bool_82_pos_1, bool_82)
+					buffer.writeu8(outgoing_buff, bool_83_pos_1, bool_83)
 				end
 				local len_209 = #value["banned"]
 				alloc(2)
@@ -5017,12 +5026,12 @@ local returns = {
 				if len_pos_5 then
 					buffer.writeu16(outgoing_buff, len_pos_5, len_211 - 1)
 				else
-					bool_81 = bit32.bor(bool_81, 0b0000000000000010)
+					bool_82 = bit32.bor(bool_82, 0b0000000000000010)
 				end
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["total_playtime"])
 				if value["rank"] ~= nil then
-					bool_81 = bit32.bor(bool_81, 0b0000000000000100)
+					bool_82 = bit32.bor(bool_82, 0b0000000000000100)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
@@ -5037,7 +5046,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, val_43["rank"])
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_81_pos_1, bool_81)
+			buffer.writeu8(outgoing_buff, bool_82_pos_1, bool_82)
 			player_map[player] = save()
 		end,
 		fire_all = function(value: (({
@@ -5088,10 +5097,10 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
-			local bool_83 = 0
-			local bool_83_pos_1 = alloc(1)
+			local bool_84 = 0
+			local bool_84_pos_1 = alloc(1)
 			if value ~= nil then
-				bool_83 = bit32.bor(bool_83, 0b0000000000000001)
+				bool_84 = bit32.bor(bool_84, 0b0000000000000001)
 				local len_214 = #value["id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_214)
@@ -5135,8 +5144,8 @@ local returns = {
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_221)
 				for i_43 = 1, len_221 do
-					local bool_84 = 0
-					local bool_84_pos_1 = alloc(1)
+					local bool_85 = 0
+					local bool_85_pos_1 = alloc(1)
 					local val_44 = value["members"][i_43]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_44["user_id"])
@@ -5177,9 +5186,9 @@ local returns = {
 					if len_pos_6 then
 						buffer.writeu16(outgoing_buff, len_pos_6, len_223 - 1)
 					else
-						bool_84 = bit32.bor(bool_84, 0b0000000000000001)
+						bool_85 = bit32.bor(bool_85, 0b0000000000000001)
 					end
-					buffer.writeu8(outgoing_buff, bool_84_pos_1, bool_84)
+					buffer.writeu8(outgoing_buff, bool_85_pos_1, bool_85)
 				end
 				local len_225 = #value["banned"]
 				alloc(2)
@@ -5229,12 +5238,12 @@ local returns = {
 				if len_pos_7 then
 					buffer.writeu16(outgoing_buff, len_pos_7, len_227 - 1)
 				else
-					bool_83 = bit32.bor(bool_83, 0b0000000000000010)
+					bool_84 = bit32.bor(bool_84, 0b0000000000000010)
 				end
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["total_playtime"])
 				if value["rank"] ~= nil then
-					bool_83 = bit32.bor(bool_83, 0b0000000000000100)
+					bool_84 = bit32.bor(bool_84, 0b0000000000000100)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
@@ -5249,7 +5258,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, val_47["rank"])
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_83_pos_1, bool_83)
+			buffer.writeu8(outgoing_buff, bool_84_pos_1, bool_84)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -5307,10 +5316,10 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
-			local bool_85 = 0
-			local bool_85_pos_1 = alloc(1)
+			local bool_86 = 0
+			local bool_86_pos_1 = alloc(1)
 			if value ~= nil then
-				bool_85 = bit32.bor(bool_85, 0b0000000000000001)
+				bool_86 = bit32.bor(bool_86, 0b0000000000000001)
 				local len_230 = #value["id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_230)
@@ -5354,8 +5363,8 @@ local returns = {
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_237)
 				for i_47 = 1, len_237 do
-					local bool_86 = 0
-					local bool_86_pos_1 = alloc(1)
+					local bool_87 = 0
+					local bool_87_pos_1 = alloc(1)
 					local val_48 = value["members"][i_47]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_48["user_id"])
@@ -5396,9 +5405,9 @@ local returns = {
 					if len_pos_8 then
 						buffer.writeu16(outgoing_buff, len_pos_8, len_239 - 1)
 					else
-						bool_86 = bit32.bor(bool_86, 0b0000000000000001)
+						bool_87 = bit32.bor(bool_87, 0b0000000000000001)
 					end
-					buffer.writeu8(outgoing_buff, bool_86_pos_1, bool_86)
+					buffer.writeu8(outgoing_buff, bool_87_pos_1, bool_87)
 				end
 				local len_241 = #value["banned"]
 				alloc(2)
@@ -5448,12 +5457,12 @@ local returns = {
 				if len_pos_9 then
 					buffer.writeu16(outgoing_buff, len_pos_9, len_243 - 1)
 				else
-					bool_85 = bit32.bor(bool_85, 0b0000000000000010)
+					bool_86 = bit32.bor(bool_86, 0b0000000000000010)
 				end
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["total_playtime"])
 				if value["rank"] ~= nil then
-					bool_85 = bit32.bor(bool_85, 0b0000000000000100)
+					bool_86 = bit32.bor(bool_86, 0b0000000000000100)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
@@ -5468,7 +5477,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, val_51["rank"])
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_85_pos_1, bool_85)
+			buffer.writeu8(outgoing_buff, bool_86_pos_1, bool_86)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -5528,10 +5537,10 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
-			local bool_87 = 0
-			local bool_87_pos_1 = alloc(1)
+			local bool_88 = 0
+			local bool_88_pos_1 = alloc(1)
 			if value ~= nil then
-				bool_87 = bit32.bor(bool_87, 0b0000000000000001)
+				bool_88 = bit32.bor(bool_88, 0b0000000000000001)
 				local len_246 = #value["id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_246)
@@ -5575,8 +5584,8 @@ local returns = {
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_253)
 				for i_51 = 1, len_253 do
-					local bool_88 = 0
-					local bool_88_pos_1 = alloc(1)
+					local bool_89 = 0
+					local bool_89_pos_1 = alloc(1)
 					local val_52 = value["members"][i_51]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_52["user_id"])
@@ -5617,9 +5626,9 @@ local returns = {
 					if len_pos_10 then
 						buffer.writeu16(outgoing_buff, len_pos_10, len_255 - 1)
 					else
-						bool_88 = bit32.bor(bool_88, 0b0000000000000001)
+						bool_89 = bit32.bor(bool_89, 0b0000000000000001)
 					end
-					buffer.writeu8(outgoing_buff, bool_88_pos_1, bool_88)
+					buffer.writeu8(outgoing_buff, bool_89_pos_1, bool_89)
 				end
 				local len_257 = #value["banned"]
 				alloc(2)
@@ -5669,12 +5678,12 @@ local returns = {
 				if len_pos_11 then
 					buffer.writeu16(outgoing_buff, len_pos_11, len_259 - 1)
 				else
-					bool_87 = bit32.bor(bool_87, 0b0000000000000010)
+					bool_88 = bit32.bor(bool_88, 0b0000000000000010)
 				end
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["total_playtime"])
 				if value["rank"] ~= nil then
-					bool_87 = bit32.bor(bool_87, 0b0000000000000100)
+					bool_88 = bit32.bor(bool_88, 0b0000000000000100)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
@@ -5689,7 +5698,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, val_55["rank"])
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_87_pos_1, bool_87)
+			buffer.writeu8(outgoing_buff, bool_88_pos_1, bool_88)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -5747,10 +5756,10 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
-			local bool_89 = 0
-			local bool_89_pos_1 = alloc(1)
+			local bool_90 = 0
+			local bool_90_pos_1 = alloc(1)
 			if value ~= nil then
-				bool_89 = bit32.bor(bool_89, 0b0000000000000001)
+				bool_90 = bit32.bor(bool_90, 0b0000000000000001)
 				local len_262 = #value["id"]
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_262)
@@ -5794,8 +5803,8 @@ local returns = {
 				alloc(2)
 				buffer.writeu16(outgoing_buff, outgoing_apos, len_269)
 				for i_55 = 1, len_269 do
-					local bool_90 = 0
-					local bool_90_pos_1 = alloc(1)
+					local bool_91 = 0
+					local bool_91_pos_1 = alloc(1)
 					local val_56 = value["members"][i_55]
 					alloc(8)
 					buffer.writef64(outgoing_buff, outgoing_apos, val_56["user_id"])
@@ -5836,9 +5845,9 @@ local returns = {
 					if len_pos_12 then
 						buffer.writeu16(outgoing_buff, len_pos_12, len_271 - 1)
 					else
-						bool_90 = bit32.bor(bool_90, 0b0000000000000001)
+						bool_91 = bit32.bor(bool_91, 0b0000000000000001)
 					end
-					buffer.writeu8(outgoing_buff, bool_90_pos_1, bool_90)
+					buffer.writeu8(outgoing_buff, bool_91_pos_1, bool_91)
 				end
 				local len_273 = #value["banned"]
 				alloc(2)
@@ -5888,12 +5897,12 @@ local returns = {
 				if len_pos_13 then
 					buffer.writeu16(outgoing_buff, len_pos_13, len_275 - 1)
 				else
-					bool_89 = bit32.bor(bool_89, 0b0000000000000010)
+					bool_90 = bit32.bor(bool_90, 0b0000000000000010)
 				end
 				alloc(8)
 				buffer.writef64(outgoing_buff, outgoing_apos, value["total_playtime"])
 				if value["rank"] ~= nil then
-					bool_89 = bit32.bor(bool_89, 0b0000000000000100)
+					bool_90 = bit32.bor(bool_90, 0b0000000000000100)
 					alloc(4)
 					buffer.writeu32(outgoing_buff, outgoing_apos, value["rank"])
 				end
@@ -5908,7 +5917,7 @@ local returns = {
 					buffer.writeu32(outgoing_buff, outgoing_apos, val_59["rank"])
 				end
 			end
-			buffer.writeu8(outgoing_buff, bool_89_pos_1, bool_89)
+			buffer.writeu8(outgoing_buff, bool_90_pos_1, bool_90)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -5920,7 +5929,7 @@ local returns = {
 		end,
 	},
 	get_player_badges = {
-		set_callback = function(callback: (player: Player, value: (string)) -> (({ (string) }))): () -> ()
+		set_callback = function(callback: (player: Player, value: ((Player) | (string))) -> (({ (string) }))): () -> ()
 			reliable_events[36] = callback
 			return function()
 				reliable_events[36] = nil
@@ -5932,24 +5941,24 @@ local returns = {
 			load_player(player)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
-			local bool_91 = 0
-			local bool_91_pos_1 = alloc(1)
-			if value then
-				bool_91 = bit32.bor(bool_91, 0b0000000000000001)
-			end
-			buffer.writeu8(outgoing_buff, bool_91_pos_1, bool_91)
-			player_map[player] = save()
-		end,
-		fire_all = function(value: (boolean))
-			load_empty()
-			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
 			local bool_92 = 0
 			local bool_92_pos_1 = alloc(1)
 			if value then
 				bool_92 = bit32.bor(bool_92, 0b0000000000000001)
 			end
 			buffer.writeu8(outgoing_buff, bool_92_pos_1, bool_92)
+			player_map[player] = save()
+		end,
+		fire_all = function(value: (boolean))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
+			local bool_93 = 0
+			local bool_93_pos_1 = alloc(1)
+			if value then
+				bool_93 = bit32.bor(bool_93, 0b0000000000000001)
+			end
+			buffer.writeu8(outgoing_buff, bool_93_pos_1, bool_93)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -5963,12 +5972,12 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
-			local bool_93 = 0
-			local bool_93_pos_1 = alloc(1)
+			local bool_94 = 0
+			local bool_94_pos_1 = alloc(1)
 			if value then
-				bool_93 = bit32.bor(bool_93, 0b0000000000000001)
+				bool_94 = bit32.bor(bool_94, 0b0000000000000001)
 			end
-			buffer.writeu8(outgoing_buff, bool_93_pos_1, bool_93)
+			buffer.writeu8(outgoing_buff, bool_94_pos_1, bool_94)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -5984,12 +5993,12 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
-			local bool_94 = 0
-			local bool_94_pos_1 = alloc(1)
+			local bool_95 = 0
+			local bool_95_pos_1 = alloc(1)
 			if value then
-				bool_94 = bit32.bor(bool_94, 0b0000000000000001)
+				bool_95 = bit32.bor(bool_95, 0b0000000000000001)
 			end
-			buffer.writeu8(outgoing_buff, bool_94_pos_1, bool_94)
+			buffer.writeu8(outgoing_buff, bool_95_pos_1, bool_95)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -6003,12 +6012,12 @@ local returns = {
 			load_empty()
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
-			local bool_95 = 0
-			local bool_95_pos_1 = alloc(1)
+			local bool_96 = 0
+			local bool_96_pos_1 = alloc(1)
 			if value then
-				bool_95 = bit32.bor(bool_95, 0b0000000000000001)
+				bool_96 = bit32.bor(bool_96, 0b0000000000000001)
 			end
-			buffer.writeu8(outgoing_buff, bool_95_pos_1, bool_95)
+			buffer.writeu8(outgoing_buff, bool_96_pos_1, bool_96)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)

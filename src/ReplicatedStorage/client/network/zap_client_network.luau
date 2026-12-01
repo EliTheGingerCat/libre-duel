@@ -315,6 +315,14 @@ assert(reliable:IsA("RemoteEvent"), "Expected LIBRE_DUEL_RELIABLE to be a Remote
 
 local unreliable = { remotes:WaitForChild("LIBRE_DUEL_UNRELIABLE_0") }
 assert(unreliable[1]:IsA("UnreliableRemoteEvent"), "Expected LIBRE_DUEL_UNRELIABLE_0 to be an UnreliableRemoteEvent")
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
+})
 export type mode_stats = ({
 	["wins"]: (number),
 	["goals"]: (number),
@@ -330,16 +338,10 @@ export type network_inventory = ({ ({
 	["amount"]: (number),
 	["data"]: ((unknown)),
 }) })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
-})
 export type username = (string)
 export type user_id = (number)
-export type rank_point = ({
-	["time"]: (number),
-	["rank"]: (number),
-})
+export type entity = ((Player) | (string))
+export type guild_id = (string)
 export type guild_snapshot = ({
 	["id"]: (string),
 	["owner_id"]: (number),
@@ -385,7 +387,6 @@ export type guild_snapshot = ({
 		["rank"]: (number),
 	}) }),
 })
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 export type guild_info_input = ({
 	["name"]: (string),
 	["tag"]: (string),
@@ -394,15 +395,14 @@ export type guild_info_input = ({
 	["banner"]: (string),
 	["discord_invite"]: (string),
 })
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
+export type rank_point = ({
+	["time"]: (number),
+	["rank"]: (number),
 })
-export type guild_id = (string)
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
+})
 export type network_inventory_slot = ({
 	["kind"]: "empty",
 } | {
@@ -411,6 +411,7 @@ export type network_inventory_slot = ({
 	["amount"]: (number),
 	["data"]: ((unknown)),
 })
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 
 local function send_events()
 	if outgoing_used ~= 0 then
@@ -2475,7 +2476,7 @@ local returns = {
 		end,
 	},
 	get_player_badges = {
-		call = function(value: (string)): (({ (string) }))
+		call = function(value: ((Player) | (string))): (({ (string) }))
 			function_call_id += 1
 			function_call_id %= 256
 			if reliable_event_queue[42][function_call_id] then
@@ -2486,14 +2487,27 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 36)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local len_89 = #value
-			assert(len_89 >= 3, "value is less than 3!")
-			assert(len_89 <= 80, "value is more than 80!")
-			assert(utf8.len(value) ~= nil, "value is not valid utf-8")
-			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, len_89 - 3)
-			alloc(len_89)
-			buffer.writestring(outgoing_buff, outgoing_apos, value, len_89)
+			local bool_47 = 0
+			local bool_47_pos_1 = alloc(1)
+			local ty_name_1 = typeof(value)
+			if ty_name_1 == "Instance" and value:IsA("Player") then
+				bool_47 = bit32.bor(bool_47, 0b0000000000000001)
+				assert(value:IsA("Player"), "received instance is not of the Player class!")
+				table.insert(outgoing_inst, value)
+			elseif ty_name_1 == "string" then
+				local _
+				local len_89 = #value
+				assert(len_89 >= 3, "value is less than 3!")
+				assert(len_89 <= 80, "value is more than 80!")
+				assert(utf8.len(value) ~= nil, "value is not valid utf-8")
+				alloc(1)
+				buffer.writeu8(outgoing_buff, outgoing_apos, len_89 - 3)
+				alloc(len_89)
+				buffer.writestring(outgoing_buff, outgoing_apos, value, len_89)
+			else
+				error("Invalid type")
+			end
+			buffer.writeu8(outgoing_buff, bool_47_pos_1, bool_47)
 			reliable_event_queue[42][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
@@ -2669,10 +2683,10 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 19)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			local bool_47 = 0
-			local bool_47_pos_1 = alloc(1)
+			local bool_48 = 0
+			local bool_48_pos_1 = alloc(1)
 			if value["name"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000000001)
+				bool_48 = bit32.bor(bool_48, 0b0000000000000001)
 				local len_92 = #value["name"]
 				assert(len_92 <= 40000, "value is more than 40000!")
 				assert(utf8.len(value["name"]) ~= nil, "value is not valid utf-8")
@@ -2682,7 +2696,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, value["name"], len_92)
 			end
 			if value["tag"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000000010)
+				bool_48 = bit32.bor(bool_48, 0b0000000000000010)
 				local len_93 = #value["tag"]
 				assert(len_93 <= 40000, "value is more than 40000!")
 				assert(utf8.len(value["tag"]) ~= nil, "value is not valid utf-8")
@@ -2692,7 +2706,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, value["tag"], len_93)
 			end
 			if value["description"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000000100)
+				bool_48 = bit32.bor(bool_48, 0b0000000000000100)
 				local len_94 = #value["description"]
 				assert(len_94 <= 40000, "value is more than 40000!")
 				assert(utf8.len(value["description"]) ~= nil, "value is not valid utf-8")
@@ -2702,7 +2716,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, value["description"], len_94)
 			end
 			if value["icon"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000001000)
+				bool_48 = bit32.bor(bool_48, 0b0000000000001000)
 				local len_95 = #value["icon"]
 				assert(len_95 <= 40000, "value is more than 40000!")
 				assert(utf8.len(value["icon"]) ~= nil, "value is not valid utf-8")
@@ -2712,7 +2726,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, value["icon"], len_95)
 			end
 			if value["banner"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000010000)
+				bool_48 = bit32.bor(bool_48, 0b0000000000010000)
 				local len_96 = #value["banner"]
 				assert(len_96 <= 40000, "value is more than 40000!")
 				assert(utf8.len(value["banner"]) ~= nil, "value is not valid utf-8")
@@ -2722,7 +2736,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, value["banner"], len_96)
 			end
 			if value["discord_invite"] ~= nil then
-				bool_47 = bit32.bor(bool_47, 0b0000000000100000)
+				bool_48 = bit32.bor(bool_48, 0b0000000000100000)
 				local len_97 = #value["discord_invite"]
 				assert(len_97 <= 40000, "value is more than 40000!")
 				assert(utf8.len(value["discord_invite"]) ~= nil, "value is not valid utf-8")
@@ -2731,7 +2745,7 @@ local returns = {
 				alloc(len_97)
 				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_97)
 			end
-			buffer.writeu8(outgoing_buff, bool_47_pos_1, bool_47)
+			buffer.writeu8(outgoing_buff, bool_48_pos_1, bool_48)
 			reliable_event_queue[25][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,

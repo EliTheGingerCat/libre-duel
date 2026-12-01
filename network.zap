@@ -32,6 +32,9 @@ type user_id = f64
 
 type username = string.utf8(3..20)
 
+-- Player | bot
+type entity = ( Instance.Player | username )
+
 -- HttpService:GenerateGUID(false), the exact format is checked on the server
 type guild_id = string.utf8(36)
 
@@ -628,6 +631,6 @@ event player_profile_changed = {
 
 funct get_player_badges = {
 	call: Async,
-	args: username,
+	args: entity,
 	rets: string.utf8[]
 }
