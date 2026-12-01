@@ -1,6 +1,6 @@
 const VIEWMODEL_CONSTANTS = {
 	offset = CFrame.new(0.15, -0.1, -0.20),
-	item_rotation = CFrame.Angles(0, math.rad(90), 0),
+	item_rotation = CFrame.Angles(0, math.rad(90), math.rad(20)),
 
 	swing_pose = CFrame.new(-0.03, -0.02, -0.04) * CFrame.Angles(math.rad(-60), 0, 0),
 	-- Time is one way, so a full swing takes twice this because the tween reverses
