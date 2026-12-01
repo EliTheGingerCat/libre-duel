@@ -1,0 +1,25 @@
+{
+  "lsp": {
+    "luau-lsp": {
+      "settings": {
+        "roblox": {
+          "enabled": true,
+          "security_level": "roblox_script",
+        },
+        "luau-lsp": {
+          "sourcemap": {
+            "enabled": true,
+            "autogenerate": true,
+            "rojoProjectFile": "default.project.json",
+            "includeNonScripts": true,
+          },
+          "completion": {
+            "imports": {
+              "useConst": true,
+            },
+          },
+        },
+      },
+    },
+  },
+}
