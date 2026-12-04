@@ -17,9 +17,9 @@ const function on_entity_removed(entity: registry.entity): ()
 end
 
 const function on_character_added(character: Model, entity: registry.entity): ()
-	const head = character:WaitForChild("Head", 10)
+	const root_part = character:WaitForChild("HumanoidRootPart", 10)
 	const humanoid = character:WaitForChild("Humanoid", 10)
-	if head == nil or humanoid == nil or not humanoid:IsA("Humanoid") then
+	if root_part == nil or humanoid == nil or not humanoid:IsA("Humanoid") then
 		return
 	end
 	if registry.get_character(entity) ~= character then
@@ -35,13 +35,13 @@ const function on_character_added(character: Model, entity: registry.entity): ()
 		local team = registry.get_team(entity)
 		tree:render(ReactRoblox.createPortal(
 			create_element(nametag, {
-				adornee = head,
+				adornee = root_part,
 				name = if player then player.DisplayName else registry.get_name(entity),
 				colour = if team then team.TeamColor.Color else Color3.fromRGB(255, 255, 255),
 				extra_text = `♥ {math.round(humanoid.Health)}`,
 				badges = if player then get_player_badges(player) else {}
 			}),
-			head
+			root_part
 		))
 	end
 
@@ -87,7 +87,7 @@ const function on_character_added(character: Model, entity: registry.entity): ()
 		cleanups[entity] = nil
 	end
 	cleanups[entity] = cleanup
-	destroying_connection = head.Destroying:Once(cleanup)
+	destroying_connection = root_part.Destroying:Once(cleanup)
 	on_identity_changed()
 end
 
