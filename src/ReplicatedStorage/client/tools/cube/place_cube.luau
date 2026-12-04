@@ -6,6 +6,7 @@ local create_cube = require(ReplicatedStorage.shared.cube.create_cube)
 local cube_cache = require(ReplicatedStorage.shared.cube.cube_cache)
 local cube_in_hitbox = require(ReplicatedStorage.shared.cube.cube_in_hitbox)
 const get_aim_ray = require(ReplicatedStorage.client.aim.get_aim_ray)
+const get_cube_raycast_params = require(ReplicatedStorage.client.cube.get_cube_raycast_params)
 const get_cube_placement_position = require(ReplicatedStorage.shared.cube.get_cube_placement_position)
 local debug_print = require(ReplicatedStorage.client.util.debug_print)
 const ENTITY_RANGE = require(ReplicatedStorage.shared.combat.ENTITY_RANGE)
@@ -16,20 +17,9 @@ const zap_client_network = require(ReplicatedStorage.client.network.zap_client_n
 
 local local_player = Players.LocalPlayer
 
--- Create params once
-local build_ray_params = RaycastParams.new()
-build_ray_params.FilterType = Enum.RaycastFilterType.Exclude
-
 const function place_cube(tool: tool_types.tool): ()
-	local ignore_list = { local_player.Character }
-	local overhang = workspace:FindFirstChild("sneak_overhang")
-	if overhang then
-		table.insert(ignore_list, overhang)
-	end
-	build_ray_params.FilterDescendantsInstances = ignore_list
-
 	const aim_ray = get_aim_ray()
-	local ray_result = workspace:Raycast(aim_ray.Origin, aim_ray.Direction * 1000, build_ray_params)
+	local ray_result = workspace:Raycast(aim_ray.Origin, aim_ray.Direction * 1000, get_cube_raycast_params())
 
 	if not ray_result then
 		debug_print("Mouse target is missing.")
