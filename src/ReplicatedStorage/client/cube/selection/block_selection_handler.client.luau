@@ -10,7 +10,6 @@ const snap_coordinate = require(ReplicatedStorage.shared.cube.snap_coordinate)
 
 const cube_selection_part = create_cube_selection_part()
 cube_selection_part.Parent = Workspace.runtime_instances
-print(cube_selection_part)
 
 const function pre_render()
 	const aim_ray = get_aim_ray()
