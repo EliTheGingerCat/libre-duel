@@ -72,6 +72,22 @@ event shoot_bow = {
 	data: (direction: Vector3, draw_time: f32),
 }
 
+-- arrow prediction
+
+event predict_arrow = {
+	from: Server,
+	type: Reliable,
+	call: SingleAsync,
+	data: (origin: Vector3, direction: Vector3, speed: f64, id: u32), --Pass behaviour in here in the future for other projectile types
+}
+
+event arrow_hit = {
+	from: Server,
+	type: Reliable,
+	call: SingleAsync,
+	data: (hit_position: Vector3, id: u32)
+}
+
 event update_blocking = {
 	from: Client,
 	type: Reliable,

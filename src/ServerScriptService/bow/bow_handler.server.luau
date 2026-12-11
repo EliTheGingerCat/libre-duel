@@ -1,7 +1,9 @@
+const HttpService = game:GetService("HttpService")
 const Players = game:GetService("Players")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const ServerScriptService = game:GetService("ServerScriptService")
 
+const ARROW_DESPAWN_TIME = require(script.Parent.ARROW_DESPAWN_TIME)
 local get_eye_position = require(ServerScriptService.aim_validation.get_eye_position)
 const BOW_BOOSTING_ENABLED = require(script.Parent.BOW_BOOSTING_ENABLED)
 const add_cooldown = require(ReplicatedStorage.shared.cooldown.add_cooldown)
@@ -22,6 +24,7 @@ type active_cast = {
 		shooter: Player,
 		character: Model,
 		dt: number,
+		id: number,
 	},
 	RayInfo: {
 		CosmeticBulletObject: Instance?,
@@ -50,7 +53,18 @@ behaviour.CosmeticBulletTemplate = BEHAVIOUR.BULLET_TEMPLATE
 const caster = (FastCast2.new() :: unknown) :: caster_api
 FastCast2.Init("BulkMoveTo")
 
-const function on_hit(cast: active_cast, result: RaycastResult, velocity: Vector3, _bullet: Instance?): ()
+const function run_bullet_despawn_lifecycle(bullet: Instance?)
+	if bullet then
+		if assert(bullet:IsA("BasePart")) then
+			bullet.Transparency = 0
+		end
+		task.delay(ARROW_DESPAWN_TIME, function()
+			bullet:Destroy()
+		end)
+	end
+end
+
+const function on_hit(cast: active_cast, result: RaycastResult, velocity: Vector3, bullet: Instance?): ()
 	const attacker = cast.UserData.shooter
 	if attacker.Parent ~= Players or attacker.Character ~= cast.UserData.character then
 		return
@@ -73,21 +87,24 @@ const function on_hit(cast: active_cast, result: RaycastResult, velocity: Vector
 
 	const dt = cast.UserData.dt
 
+	run_bullet_despawn_lifecycle(bullet)
+
+	zap_server_network.arrow_hit.fire_all(result.Position, cast.UserData.id)
+
 	attack_entity(attacker, target, math.clamp(BOW_DAMAGE / 2 * dt, 5, BOW_DAMAGE), {
 		direction = velocity.Unit,
 	})
 end
 
 const function on_cast_terminating(cast: active_cast): ()
-	const bullet = cast.RayInfo.CosmeticBulletObject
-	if bullet then
-		bullet:Destroy()
-	end
+	run_bullet_despawn_lifecycle(cast.RayInfo.CosmeticBulletObject)
 end
 
 const function is_finite_vector(vector: Vector3): boolean
 	return math.abs(vector.X) < math.huge and math.abs(vector.Y) < math.huge and math.abs(vector.Z) < math.huge
 end
+
+local current_id = 0
 
 const function on_shoot_bow(player: Player, direction: Vector3, dt: number): ()
 	const origin = get_eye_position(player)
@@ -160,12 +177,21 @@ const function on_shoot_bow(player: Player, direction: Vector3, dt: number): ()
 		shooter = player,
 		character = character,
 		dt = dt,
+		id = current_id,
 	}
+
+	current_id += 1
 
 	add_cooldown(player, "attack_bow", BOW_COOLDOWN_SERVER)
 	const cast = caster:RaycastFire(head.Position, direction.Unit, dt * BEHAVIOUR.SPEED, shot_behaviour)
+	zap_server_network.predict_arrow.fire_all(head.Position, direction.Unit, dt * BEHAVIOUR.SPEED, current_id)
 	const bullet = cast.RayInfo.CosmeticBulletObject
 	if bullet then
+		-- this is always true but the type checker makes me assert it
+		if assert(bullet:IsA("BasePart")) then
+			bullet.Transparency = 1
+			bullet.CanCollide = false
+		end
 		-- lets clients skip flyby sounds for their own arrows
 		bullet:SetAttribute("shooter_user_id", player.UserId)
 	end

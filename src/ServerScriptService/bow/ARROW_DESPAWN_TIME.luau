@@ -1,0 +1,3 @@
+const ARROW_DESPAWN_TIME = 0.5 * 60 --sec.
+
+return ARROW_DESPAWN_TIME

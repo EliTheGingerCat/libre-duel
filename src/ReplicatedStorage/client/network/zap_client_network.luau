@@ -201,6 +201,9 @@ if not RunService:IsRunning() then
 		report_player = table.freeze({
 			call = noop
 		}),
+		predict_arrow = table.freeze({
+			set_callback = noop
+		}),
 		pong = table.freeze({
 			set_callback = noop
 		}),
@@ -303,6 +306,9 @@ if not RunService:IsRunning() then
 		ban_guild_member = table.freeze({
 			call = noop
 		}),
+		arrow_hit = table.freeze({
+			set_callback = noop
+		}),
 		accept_guild_invite = table.freeze({
 			call = noop
 		}),
@@ -315,32 +321,18 @@ assert(reliable:IsA("RemoteEvent"), "Expected LIBRE_DUEL_RELIABLE to be a Remote
 
 local unreliable = { remotes:WaitForChild("LIBRE_DUEL_UNRELIABLE_0") }
 assert(unreliable[1]:IsA("UnreliableRemoteEvent"), "Expected LIBRE_DUEL_UNRELIABLE_0 to be an UnreliableRemoteEvent")
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
-})
-export type mode_stats = ({
-	["wins"]: (number),
-	["goals"]: (number),
-	["kills"]: (number),
-	["losses"]: (number),
-	["deaths"]: (number),
-})
-export type network_inventory = ({ ({
+export type network_inventory_slot = ({
 	["kind"]: "empty",
 } | {
 	["kind"]: "item",
 	["item_id"]: (string),
 	["amount"]: (number),
 	["data"]: ((unknown)),
-}) })
-export type username = (string)
-export type user_id = (number)
-export type entity = ((Player) | (string))
+})
+export type rank_point = ({
+	["time"]: (number),
+	["rank"]: (number),
+})
 export type guild_id = (string)
 export type guild_snapshot = ({
 	["id"]: (string),
@@ -395,23 +387,37 @@ export type guild_info_input = ({
 	["banner"]: (string),
 	["discord_invite"]: (string),
 })
-export type rank_point = ({
-	["time"]: (number),
-	["rank"]: (number),
+export type user_id = (number)
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
 })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
+export type mode_stats = ({
+	["wins"]: (number),
+	["goals"]: (number),
+	["kills"]: (number),
+	["losses"]: (number),
+	["deaths"]: (number),
 })
-export type network_inventory_slot = ({
+export type username = (string)
+export type entity = ((Player) | (string))
+export type network_inventory = ({ ({
 	["kind"]: "empty",
 } | {
 	["kind"]: "item",
 	["item_id"]: (string),
 	["amount"]: (number),
 	["data"]: ((unknown)),
+}) })
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
 })
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 
 local function send_events()
 	if outgoing_used ~= 0 then
@@ -429,61 +435,63 @@ end
 
 RunService.Heartbeat:Connect(send_events)
 
-local reliable_events = table.create(43)
-local reliable_event_queue: { [number]: { any } } = table.create(43)
+local reliable_events = table.create(45)
+local reliable_event_queue: { [number]: { any } } = table.create(45)
 local unreliable_events = table.create(1)
 local unreliable_event_queue: { [number]: { any } } = table.create(1)
 local function_call_id = 0
-reliable_event_queue[4] = {}
-reliable_event_queue[3] = {}
+reliable_event_queue[6] = {}
+reliable_event_queue[5] = {}
+reliable_events[13] = {}
+reliable_event_queue[13] = {}
+reliable_event_queue[14] = {}
+reliable_event_queue[12] = {}
+reliable_event_queue[15] = {}
 reliable_events[11] = {}
 reliable_event_queue[11] = {}
-reliable_event_queue[12] = {}
-reliable_event_queue[10] = {}
-reliable_event_queue[13] = {}
+reliable_events[10] = {}
+reliable_event_queue[10] = 0
+reliable_event_queue[0] = {}
+reliable_event_queue[17] = 0
+reliable_events[20] = {}
+reliable_event_queue[20] = 0
+reliable_event_queue[16] = {}
+reliable_event_queue[4] = {}
+reliable_event_queue[2] = {}
+reliable_event_queue[3] = {}
+reliable_events[8] = {}
+reliable_event_queue[8] = {}
+unreliable_event_queue[0] = {}
 reliable_events[9] = {}
 reliable_event_queue[9] = {}
-reliable_events[8] = {}
-reliable_event_queue[8] = 0
-reliable_event_queue[15] = 0
-reliable_events[18] = {}
-reliable_event_queue[18] = 0
-reliable_event_queue[14] = {}
-reliable_event_queue[2] = {}
-reliable_event_queue[0] = {}
-reliable_event_queue[1] = {}
-reliable_events[6] = {}
-reliable_event_queue[6] = {}
-unreliable_event_queue[0] = {}
-reliable_events[7] = {}
+reliable_event_queue[19] = {}
+reliable_event_queue[18] = {}
 reliable_event_queue[7] = {}
-reliable_event_queue[17] = {}
-reliable_event_queue[16] = {}
-reliable_event_queue[5] = {}
-reliable_event_queue[33] = table.create(255)
-reliable_event_queue[19] = table.create(255)
-reliable_event_queue[23] = table.create(255)
-reliable_event_queue[36] = table.create(255)
-reliable_event_queue[40] = table.create(255)
-reliable_event_queue[27] = table.create(255)
-reliable_event_queue[41] = table.create(255)
-reliable_event_queue[20] = table.create(255)
-reliable_event_queue[22] = table.create(255)
-reliable_event_queue[28] = table.create(255)
-reliable_event_queue[31] = table.create(255)
-reliable_event_queue[21] = table.create(255)
-reliable_event_queue[29] = table.create(255)
-reliable_event_queue[42] = table.create(255)
-reliable_event_queue[38] = table.create(255)
-reliable_event_queue[37] = table.create(255)
-reliable_event_queue[39] = table.create(255)
-reliable_event_queue[25] = table.create(255)
-reliable_event_queue[26] = table.create(255)
+reliable_event_queue[1] = {}
 reliable_event_queue[35] = table.create(255)
+reliable_event_queue[21] = table.create(255)
+reliable_event_queue[25] = table.create(255)
+reliable_event_queue[38] = table.create(255)
+reliable_event_queue[42] = table.create(255)
+reliable_event_queue[29] = table.create(255)
+reliable_event_queue[43] = table.create(255)
+reliable_event_queue[22] = table.create(255)
 reliable_event_queue[24] = table.create(255)
 reliable_event_queue[30] = table.create(255)
+reliable_event_queue[33] = table.create(255)
+reliable_event_queue[23] = table.create(255)
+reliable_event_queue[31] = table.create(255)
+reliable_event_queue[44] = table.create(255)
+reliable_event_queue[40] = table.create(255)
+reliable_event_queue[39] = table.create(255)
+reliable_event_queue[41] = table.create(255)
+reliable_event_queue[27] = table.create(255)
+reliable_event_queue[28] = table.create(255)
+reliable_event_queue[37] = table.create(255)
+reliable_event_queue[26] = table.create(255)
 reliable_event_queue[32] = table.create(255)
 reliable_event_queue[34] = table.create(255)
+reliable_event_queue[36] = table.create(255)
 reliable.OnClientEvent:Connect(function(buff, inst)
 	incoming_buff = buff
 	incoming_inst = inst
@@ -492,7 +500,7 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 	local len = buffer.len(buff)
 	while incoming_read < len do
 		local id = buffer.readu8(buff, read(1))
-		if id == 4 then -- update_invsee
+		if id == 6 then -- update_invsee
 			local value
 			local bool_1 = buffer.readu8(incoming_buff, read(1))
 			value = {  }
@@ -534,15 +542,15 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["id"] = nil
 			end
-			if reliable_events[4] then
-				reliable_events[4](value)
+			if reliable_events[6] then
+				reliable_events[6](value)
 			else
-				table.insert(reliable_event_queue[4], value)
-				if #reliable_event_queue[4] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[4]} events in queue for update_invsee. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[6], value)
+				if #reliable_event_queue[6] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[6]} events in queue for update_invsee. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 3 then -- update_inventory
+		elseif id == 5 then -- update_inventory
 			local value
 			local bool_3 = buffer.readu8(incoming_buff, read(1))
 			value = {  }
@@ -577,15 +585,15 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["id"] = nil
 			end
-			if reliable_events[3] then
-				reliable_events[3](value)
+			if reliable_events[5] then
+				reliable_events[5](value)
 			else
-				table.insert(reliable_event_queue[3], value)
-				if #reliable_event_queue[3] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[3]} events in queue for update_inventory. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[5], value)
+				if #reliable_event_queue[5] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[5]} events in queue for update_inventory. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 11 then -- show_title
+		elseif id == 13 then -- show_title
 			local value, value2, value3, value4, value5, value6
 			local bool_5 = buffer.readu8(incoming_buff, read(1))
 			value = buffer.readf32(incoming_buff, read(4))
@@ -604,17 +612,17 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value6 = nil
 			end
-			if reliable_events[11][1] then
-				for _, cb in reliable_events[11] do
+			if reliable_events[13][1] then
+				for _, cb in reliable_events[13] do
 					cb(value, value2, value3, value4, value5, value6)
 				end
 			else
-				table.insert(reliable_event_queue[11], { value, value2, value3, value4, value5, value6 })
-				if #reliable_event_queue[11] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[11]} events in queue for show_title. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[13], { value, value2, value3, value4, value5, value6 })
+				if #reliable_event_queue[13] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[13]} events in queue for show_title. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 12 then -- send_popup
+		elseif id == 14 then -- send_popup
 			local value, value2
 			local bool_6 = buffer.readu8(incoming_buff, read(1))
 			value = buffer.readu32(incoming_buff, read(4))
@@ -658,27 +666,27 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value2["buttons"] = nil
 			end
-			if reliable_events[12] then
-				reliable_events[12](value, value2)
+			if reliable_events[14] then
+				reliable_events[14](value, value2)
 			else
-				table.insert(reliable_event_queue[12], { value, value2 })
-				if #reliable_event_queue[12] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[12]} events in queue for send_popup. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[14], { value, value2 })
+				if #reliable_event_queue[14] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[14]} events in queue for send_popup. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 10 then -- send_notification
+		elseif id == 12 then -- send_notification
 			local value
 			local len_14 = buffer.readu16(incoming_buff, read(2))
 			value = buffer.readstring(incoming_buff, read(len_14), len_14)
-			if reliable_events[10] then
-				reliable_events[10](value)
+			if reliable_events[12] then
+				reliable_events[12](value)
 			else
-				table.insert(reliable_event_queue[10], value)
-				if #reliable_event_queue[10] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[10]} events in queue for send_notification. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[12], value)
+				if #reliable_event_queue[12] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[12]} events in queue for send_notification. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 13 then -- send_large_notification
+		elseif id == 15 then -- send_large_notification
 			local value, value2
 			local bool_8 = buffer.readu8(incoming_buff, read(1))
 			value = buffer.readu32(incoming_buff, read(4))
@@ -701,75 +709,89 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value2["buttons"] = nil
 			end
-			if reliable_events[13] then
-				reliable_events[13](value, value2)
+			if reliable_events[15] then
+				reliable_events[15](value, value2)
 			else
-				table.insert(reliable_event_queue[13], { value, value2 })
-				if #reliable_event_queue[13] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[13]} events in queue for send_large_notification. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[15], { value, value2 })
+				if #reliable_event_queue[15] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[15]} events in queue for send_large_notification. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 9 then -- score_team
+		elseif id == 11 then -- score_team
 			local value
 			value = buffer.readu8(incoming_buff, read(1))
-			if reliable_events[9][1] then
-				for _, cb in reliable_events[9] do
+			if reliable_events[11][1] then
+				for _, cb in reliable_events[11] do
 					cb(value)
 				end
 			else
-				table.insert(reliable_event_queue[9], value)
-				if #reliable_event_queue[9] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[9]} events in queue for score_team. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[11], value)
+				if #reliable_event_queue[11] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[11]} events in queue for score_team. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 8 then -- score_self
+		elseif id == 10 then -- score_self
 			local value
-			if reliable_events[8][1] then
-				for _, cb in reliable_events[8] do
+			if reliable_events[10][1] then
+				for _, cb in reliable_events[10] do
 					cb(value)
 				end
 			else
-				reliable_event_queue[8] += 1
-				if reliable_event_queue[8] > 16 then
-					warn(`[ZAP] {reliable_event_queue[8]} events in queue for score_self. Did you forget to attach a listener?`)
+				reliable_event_queue[10] += 1
+				if reliable_event_queue[10] > 16 then
+					warn(`[ZAP] {reliable_event_queue[10]} events in queue for score_self. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 15 then -- pong
-			local value
-			if reliable_events[15] then
-				reliable_events[15](value)
+		elseif id == 0 then -- predict_arrow
+			local value, value2, value3, value4
+			value = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			value2 = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			value3 = buffer.readf64(incoming_buff, read(8))
+			value4 = buffer.readu32(incoming_buff, read(4))
+			if reliable_events[0] then
+				task.spawn(reliable_events[0], value, value2, value3, value4)
 			else
-				reliable_event_queue[15] += 1
-				if reliable_event_queue[15] > 16 then
-					warn(`[ZAP] {reliable_event_queue[15]} events in queue for pong. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[0], { value, value2, value3, value4 })
+				if #reliable_event_queue[0] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[0]} events in queue for predict_arrow. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 18 then -- player_profile_changed
+		elseif id == 17 then -- pong
 			local value
-			if reliable_events[18][1] then
-				for _, cb in reliable_events[18] do
+			if reliable_events[17] then
+				reliable_events[17](value)
+			else
+				reliable_event_queue[17] += 1
+				if reliable_event_queue[17] > 16 then
+					warn(`[ZAP] {reliable_event_queue[17]} events in queue for pong. Did you forget to attach a listener?`)
+				end
+			end
+		elseif id == 20 then -- player_profile_changed
+			local value
+			if reliable_events[20][1] then
+				for _, cb in reliable_events[20] do
 					cb(value)
 				end
 			else
-				reliable_event_queue[18] += 1
-				if reliable_event_queue[18] > 16 then
-					warn(`[ZAP] {reliable_event_queue[18]} events in queue for player_profile_changed. Did you forget to attach a listener?`)
+				reliable_event_queue[20] += 1
+				if reliable_event_queue[20] > 16 then
+					warn(`[ZAP] {reliable_event_queue[20]} events in queue for player_profile_changed. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 14 then -- play_sound
+		elseif id == 16 then -- play_sound
 			local value, value2
 			local len_19 = buffer.readu16(incoming_buff, read(2))
 			value = buffer.readstring(incoming_buff, read(len_19), len_19)
 			value2 = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-			if reliable_events[14] then
-				reliable_events[14](value, value2)
+			if reliable_events[16] then
+				reliable_events[16](value, value2)
 			else
-				table.insert(reliable_event_queue[14], { value, value2 })
-				if #reliable_event_queue[14] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[14]} events in queue for play_sound. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[16], { value, value2 })
+				if #reliable_event_queue[16] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[16]} events in queue for play_sound. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 2 then -- mine_progress
+		elseif id == 4 then -- mine_progress
 			local value, value2
 			local bool_9 = buffer.readu8(incoming_buff, read(1))
 			if bit32.btest(bool_9, 0b0000000000000001) then
@@ -780,64 +802,64 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				value = nil
 			end
 			value2 = buffer.readf32(incoming_buff, read(4))
+			if reliable_events[4] then
+				reliable_events[4](value, value2)
+			else
+				table.insert(reliable_event_queue[4], { value, value2 })
+				if #reliable_event_queue[4] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[4]} events in queue for mine_progress. Did you forget to attach a listener?`)
+				end
+			end
+		elseif id == 2 then -- mine_finished
+			local value
+			value = buffer.readu32(incoming_buff, read(4))
 			if reliable_events[2] then
-				reliable_events[2](value, value2)
+				reliable_events[2](value)
 			else
-				table.insert(reliable_event_queue[2], { value, value2 })
+				table.insert(reliable_event_queue[2], value)
 				if #reliable_event_queue[2] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[2]} events in queue for mine_progress. Did you forget to attach a listener?`)
+					warn(`[ZAP] {#reliable_event_queue[2]} events in queue for mine_finished. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 0 then -- mine_finished
+		elseif id == 3 then -- mine_failed
 			local value
 			value = buffer.readu32(incoming_buff, read(4))
-			if reliable_events[0] then
-				reliable_events[0](value)
+			if reliable_events[3] then
+				reliable_events[3](value)
 			else
-				table.insert(reliable_event_queue[0], value)
-				if #reliable_event_queue[0] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[0]} events in queue for mine_finished. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[3], value)
+				if #reliable_event_queue[3] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[3]} events in queue for mine_failed. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 1 then -- mine_failed
-			local value
-			value = buffer.readu32(incoming_buff, read(4))
-			if reliable_events[1] then
-				reliable_events[1](value)
-			else
-				table.insert(reliable_event_queue[1], value)
-				if #reliable_event_queue[1] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[1]} events in queue for mine_failed. Did you forget to attach a listener?`)
-				end
-			end
-		elseif id == 6 then -- map_name
+		elseif id == 8 then -- map_name
 			local value
 			local len_20 = buffer.readu16(incoming_buff, read(2))
 			value = buffer.readstring(incoming_buff, read(len_20), len_20)
-			if reliable_events[6][1] then
-				for _, cb in reliable_events[6] do
+			if reliable_events[8][1] then
+				for _, cb in reliable_events[8] do
 					cb(value)
 				end
 			else
-				table.insert(reliable_event_queue[6], value)
-				if #reliable_event_queue[6] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[6]} events in queue for map_name. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[8], value)
+				if #reliable_event_queue[8] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[8]} events in queue for map_name. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 7 then -- kills
+		elseif id == 9 then -- kills
 			local value
 			value = buffer.readu16(incoming_buff, read(2))
-			if reliable_events[7][1] then
-				for _, cb in reliable_events[7] do
+			if reliable_events[9][1] then
+				for _, cb in reliable_events[9] do
 					cb(value)
 				end
 			else
-				table.insert(reliable_event_queue[7], value)
-				if #reliable_event_queue[7] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[7]} events in queue for kills. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[9], value)
+				if #reliable_event_queue[9] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[9]} events in queue for kills. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 17 then -- incoming_guild_invites
+		elseif id == 19 then -- incoming_guild_invites
 			local value
 			local len_21 = buffer.readu16(incoming_buff, read(2))
 			value = table.create(len_21)
@@ -859,15 +881,15 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				val_6["invited_at"] = buffer.readf64(incoming_buff, read(8))
 				value[i_6] = val_6
 			end
-			if reliable_events[17] then
-				reliable_events[17](value)
+			if reliable_events[19] then
+				reliable_events[19](value)
 			else
-				table.insert(reliable_event_queue[17], value)
-				if #reliable_event_queue[17] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[17]} events in queue for incoming_guild_invites. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[19], value)
+				if #reliable_event_queue[19] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[19]} events in queue for incoming_guild_invites. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 16 then -- guild_state
+		elseif id == 18 then -- guild_state
 			local value
 			local bool_10 = buffer.readu8(incoming_buff, read(1))
 			if bit32.btest(bool_10, 0b0000000000000001) then
@@ -973,27 +995,39 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value = nil
 			end
-			if reliable_events[16] then
-				reliable_events[16](value)
+			if reliable_events[18] then
+				reliable_events[18](value)
 			else
-				table.insert(reliable_event_queue[16], value)
-				if #reliable_event_queue[16] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[16]} events in queue for guild_state. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[18], value)
+				if #reliable_event_queue[18] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[18]} events in queue for guild_state. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 5 then -- game_is_active
+		elseif id == 7 then -- game_is_active
 			local value
 			local bool_12 = buffer.readu8(incoming_buff, read(1))
 			value = bit32.btest(bool_12, 0b0000000000000001)
-			if reliable_events[5] then
-				reliable_events[5](value)
+			if reliable_events[7] then
+				reliable_events[7](value)
 			else
-				table.insert(reliable_event_queue[5], value)
-				if #reliable_event_queue[5] > 64 then
-					warn(`[ZAP] {#reliable_event_queue[5]} events in queue for game_is_active. Did you forget to attach a listener?`)
+				table.insert(reliable_event_queue[7], value)
+				if #reliable_event_queue[7] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[7]} events in queue for game_is_active. Did you forget to attach a listener?`)
 				end
 			end
-		elseif id == 33 then -- unban_guild_member
+		elseif id == 1 then -- arrow_hit
+			local value, value2
+			value = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			value2 = buffer.readu32(incoming_buff, read(4))
+			if reliable_events[1] then
+				task.spawn(reliable_events[1], value, value2)
+			else
+				table.insert(reliable_event_queue[1], { value, value2 })
+				if #reliable_event_queue[1] > 64 then
+					warn(`[ZAP] {#reliable_event_queue[1]} events in queue for arrow_hit. Did you forget to attach a listener?`)
+				end
+			end
+		elseif id == 35 then -- unban_guild_member
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_13 = buffer.readu8(incoming_buff, read(1))
@@ -1005,24 +1039,24 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[33][call_id]
+			local thread = reliable_event_queue[35][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[33][call_id] = nil
-		elseif id == 19 then -- set_cake_state
+			reliable_event_queue[35][call_id] = nil
+		elseif id == 21 then -- set_cake_state
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_14 = buffer.readu8(incoming_buff, read(1))
 			value = bit32.btest(bool_14, 0b0000000000000001)
-			local thread = reliable_event_queue[19][call_id]
+			local thread = reliable_event_queue[21][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[19][call_id] = nil
-		elseif id == 23 then -- server_location
+			reliable_event_queue[21][call_id] = nil
+		elseif id == 25 then -- server_location
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_15 = buffer.readu8(incoming_buff, read(1))
@@ -1035,13 +1069,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				local len_42 = buffer.readu16(incoming_buff, read(2))
 				value["result"] = buffer.readstring(incoming_buff, read(len_42), len_42)
 			end
-			local thread = reliable_event_queue[23][call_id]
+			local thread = reliable_event_queue[25][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[23][call_id] = nil
-		elseif id == 36 then -- search_guild_invite_candidate
+			reliable_event_queue[25][call_id] = nil
+		elseif id == 38 then -- search_guild_invite_candidate
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_16 = buffer.readu8(incoming_buff, read(1))
@@ -1061,13 +1095,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value = nil
 			end
-			local thread = reliable_event_queue[36][call_id]
+			local thread = reliable_event_queue[38][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[36][call_id] = nil
-		elseif id == 40 then -- request_player_banner_change
+			reliable_event_queue[38][call_id] = nil
+		elseif id == 42 then -- request_player_banner_change
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_17 = buffer.readu8(incoming_buff, read(1))
@@ -1079,13 +1113,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[40][call_id]
+			local thread = reliable_event_queue[42][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[40][call_id] = nil
-		elseif id == 27 then -- request_guild_image_change
+			reliable_event_queue[42][call_id] = nil
+		elseif id == 29 then -- request_guild_image_change
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_18 = buffer.readu8(incoming_buff, read(1))
@@ -1097,13 +1131,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[27][call_id]
+			local thread = reliable_event_queue[29][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[27][call_id] = nil
-		elseif id == 41 then -- report_player
+			reliable_event_queue[29][call_id] = nil
+		elseif id == 43 then -- report_player
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_19 = buffer.readu8(incoming_buff, read(1))
@@ -1115,35 +1149,35 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[41][call_id]
+			local thread = reliable_event_queue[43][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[41][call_id] = nil
-		elseif id == 20 then -- place_cube
+			reliable_event_queue[43][call_id] = nil
+		elseif id == 22 then -- place_cube
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_20 = buffer.readu8(incoming_buff, read(1))
 			value = bit32.btest(bool_20, 0b0000000000000001)
-			local thread = reliable_event_queue[20][call_id]
-			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
-			if thread then
-				task.spawn(thread, value)
-			end
-			reliable_event_queue[20][call_id] = nil
-		elseif id == 22 then -- leave_queue
-			local call_id = buffer.readu8(incoming_buff, read(1))
-			local value
-			local bool_21 = buffer.readu8(incoming_buff, read(1))
-			value = bit32.btest(bool_21, 0b0000000000000001)
 			local thread = reliable_event_queue[22][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
 			reliable_event_queue[22][call_id] = nil
-		elseif id == 28 then -- leave_guild
+		elseif id == 24 then -- leave_queue
+			local call_id = buffer.readu8(incoming_buff, read(1))
+			local value
+			local bool_21 = buffer.readu8(incoming_buff, read(1))
+			value = bit32.btest(bool_21, 0b0000000000000001)
+			local thread = reliable_event_queue[24][call_id]
+			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
+			if thread then
+				task.spawn(thread, value)
+			end
+			reliable_event_queue[24][call_id] = nil
+		elseif id == 30 then -- leave_guild
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_22 = buffer.readu8(incoming_buff, read(1))
@@ -1155,13 +1189,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[28][call_id]
+			local thread = reliable_event_queue[30][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[28][call_id] = nil
-		elseif id == 31 then -- kick_guild_member
+			reliable_event_queue[30][call_id] = nil
+		elseif id == 33 then -- kick_guild_member
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_23 = buffer.readu8(incoming_buff, read(1))
@@ -1173,24 +1207,24 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[31][call_id]
+			local thread = reliable_event_queue[33][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[31][call_id] = nil
-		elseif id == 21 then -- join_queue
+			reliable_event_queue[33][call_id] = nil
+		elseif id == 23 then -- join_queue
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_24 = buffer.readu8(incoming_buff, read(1))
 			value = bit32.btest(bool_24, 0b0000000000000001)
-			local thread = reliable_event_queue[21][call_id]
+			local thread = reliable_event_queue[23][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[21][call_id] = nil
-		elseif id == 29 then -- invite_to_guild
+			reliable_event_queue[23][call_id] = nil
+		elseif id == 31 then -- invite_to_guild
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_25 = buffer.readu8(incoming_buff, read(1))
@@ -1202,13 +1236,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[29][call_id]
+			local thread = reliable_event_queue[31][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[29][call_id] = nil
-		elseif id == 42 then -- get_player_badges
+			reliable_event_queue[31][call_id] = nil
+		elseif id == 44 then -- get_player_badges
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local len_52 = buffer.readu16(incoming_buff, read(2))
@@ -1220,13 +1254,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 				assert(utf8.len(val_14) ~= nil, "value is not valid utf-8")
 				value[i_12] = val_14
 			end
-			local thread = reliable_event_queue[42][call_id]
+			local thread = reliable_event_queue[44][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[42][call_id] = nil
-		elseif id == 38 then -- fetch_player_profile
+			reliable_event_queue[44][call_id] = nil
+		elseif id == 40 then -- fetch_player_profile
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_26 = buffer.readu8(incoming_buff, read(1))
@@ -1290,13 +1324,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value = nil
 			end
-			local thread = reliable_event_queue[38][call_id]
+			local thread = reliable_event_queue[40][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[38][call_id] = nil
-		elseif id == 37 then -- fetch_guild_info
+			reliable_event_queue[40][call_id] = nil
+		elseif id == 39 then -- fetch_guild_info
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_27 = buffer.readu8(incoming_buff, read(1))
@@ -1403,13 +1437,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value = nil
 			end
-			local thread = reliable_event_queue[37][call_id]
+			local thread = reliable_event_queue[39][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[37][call_id] = nil
-		elseif id == 39 then -- edit_player_bio
+			reliable_event_queue[39][call_id] = nil
+		elseif id == 41 then -- edit_player_bio
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_29 = buffer.readu8(incoming_buff, read(1))
@@ -1421,13 +1455,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[39][call_id]
+			local thread = reliable_event_queue[41][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[39][call_id] = nil
-		elseif id == 25 then -- edit_guild_info
+			reliable_event_queue[41][call_id] = nil
+		elseif id == 27 then -- edit_guild_info
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_30 = buffer.readu8(incoming_buff, read(1))
@@ -1439,13 +1473,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[25][call_id]
+			local thread = reliable_event_queue[27][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[25][call_id] = nil
-		elseif id == 26 then -- delete_guild
+			reliable_event_queue[27][call_id] = nil
+		elseif id == 28 then -- delete_guild
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_31 = buffer.readu8(incoming_buff, read(1))
@@ -1457,13 +1491,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[26][call_id]
+			local thread = reliable_event_queue[28][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[26][call_id] = nil
-		elseif id == 35 then -- decline_guild_invite
+			reliable_event_queue[28][call_id] = nil
+		elseif id == 37 then -- decline_guild_invite
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_32 = buffer.readu8(incoming_buff, read(1))
@@ -1475,13 +1509,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[35][call_id]
+			local thread = reliable_event_queue[37][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[35][call_id] = nil
-		elseif id == 24 then -- create_guild
+			reliable_event_queue[37][call_id] = nil
+		elseif id == 26 then -- create_guild
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_33 = buffer.readu8(incoming_buff, read(1))
@@ -1493,13 +1527,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[24][call_id]
+			local thread = reliable_event_queue[26][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[24][call_id] = nil
-		elseif id == 30 then -- cancel_guild_invite
+			reliable_event_queue[26][call_id] = nil
+		elseif id == 32 then -- cancel_guild_invite
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_34 = buffer.readu8(incoming_buff, read(1))
@@ -1511,13 +1545,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[30][call_id]
+			local thread = reliable_event_queue[32][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[30][call_id] = nil
-		elseif id == 32 then -- ban_guild_member
+			reliable_event_queue[32][call_id] = nil
+		elseif id == 34 then -- ban_guild_member
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_35 = buffer.readu8(incoming_buff, read(1))
@@ -1529,13 +1563,13 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[32][call_id]
+			local thread = reliable_event_queue[34][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[32][call_id] = nil
-		elseif id == 34 then -- accept_guild_invite
+			reliable_event_queue[34][call_id] = nil
+		elseif id == 36 then -- accept_guild_invite
 			local call_id = buffer.readu8(incoming_buff, read(1))
 			local value
 			local bool_36 = buffer.readu8(incoming_buff, read(1))
@@ -1547,12 +1581,12 @@ reliable.OnClientEvent:Connect(function(buff, inst)
 			else
 				value["error"] = nil
 			end
-			local thread = reliable_event_queue[34][call_id]
+			local thread = reliable_event_queue[36][call_id]
 			-- When using actors it's possible for multiple Zap clients to exist, but only one called the Zap remote function.
 			if thread then
 				task.spawn(thread, value)
 			end
-			reliable_event_queue[34][call_id] = nil
+			reliable_event_queue[36][call_id] = nil
 		else
 			error("Unknown event id")
 		end
@@ -1594,14 +1628,14 @@ local returns = {
 			}) })?),
 			["id"]: ((number)?),
 		})) -> ()): () -> ()
-			reliable_events[4] = callback
-			for _, value in reliable_event_queue[4] do
+			reliable_events[6] = callback
+			for _, value in reliable_event_queue[6] do
 				callback(value				)
 
 			end
-			reliable_event_queue[4] = {}
+			reliable_event_queue[6] = {}
 			return function()
-				reliable_events[4] = nil
+				reliable_events[6] = nil
 			end
 		end,
 	},
@@ -1617,14 +1651,14 @@ local returns = {
 			}) })?),
 			["id"]: ((number)?),
 		})) -> ()): () -> ()
-			reliable_events[3] = callback
-			for _, value in reliable_event_queue[3] do
+			reliable_events[5] = callback
+			for _, value in reliable_event_queue[5] do
 				callback(value				)
 
 			end
-			reliable_event_queue[3] = {}
+			reliable_event_queue[5] = {}
 			return function()
-				reliable_events[3] = nil
+				reliable_events[5] = nil
 			end
 		end,
 	},
@@ -1647,7 +1681,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[33][function_call_id] then
+			if reliable_event_queue[35][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -1657,7 +1691,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
 			alloc(8)
 			buffer.writef64(outgoing_buff, outgoing_apos, value)
-			reliable_event_queue[33][function_call_id] = coroutine.running()
+			reliable_event_queue[35][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -1669,14 +1703,14 @@ local returns = {
 	},
 	show_title = {
 		on = function(callback: (fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?)) -> ())
-			table.insert(reliable_events[11], callback)
-			for _, value in reliable_event_queue[11] do
+			table.insert(reliable_events[13], callback)
+			for _, value in reliable_event_queue[13] do
 				callback(unpack(value)				)
 
 			end
-			reliable_event_queue[11] = {}
+			reliable_event_queue[13] = {}
 			return function()
-				table.remove(reliable_events[11], table.find(reliable_events[11], callback))
+				table.remove(reliable_events[13], table.find(reliable_events[13], callback))
 			end
 		end,
 	},
@@ -1698,7 +1732,7 @@ local returns = {
 		call = function(value: (boolean)): ((boolean))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[19][function_call_id] then
+			if reliable_event_queue[21][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -1712,7 +1746,7 @@ local returns = {
 				bool_38 = bit32.bor(bool_38, 0b0000000000000001)
 			end
 			buffer.writeu8(outgoing_buff, bool_38_pos_1, bool_38)
-			reliable_event_queue[19][function_call_id] = coroutine.running()
+			reliable_event_queue[21][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -1727,7 +1761,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[23][function_call_id] then
+			if reliable_event_queue[25][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -1735,7 +1769,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			reliable_event_queue[23][function_call_id] = coroutine.running()
+			reliable_event_queue[25][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -1753,27 +1787,27 @@ local returns = {
 				["button_progress_time"]: ((number)?),
 			}) })?),
 		})) -> ()): () -> ()
-			reliable_events[12] = callback
-			for _, value in reliable_event_queue[12] do
+			reliable_events[14] = callback
+			for _, value in reliable_event_queue[14] do
 				callback(unpack(value)				)
 
 			end
-			reliable_event_queue[12] = {}
+			reliable_event_queue[14] = {}
 			return function()
-				reliable_events[12] = nil
+				reliable_events[14] = nil
 			end
 		end,
 	},
 	send_notification = {
 		set_callback = function(callback: (value: (string)) -> ()): () -> ()
-			reliable_events[10] = callback
-			for _, value in reliable_event_queue[10] do
+			reliable_events[12] = callback
+			for _, value in reliable_event_queue[12] do
 				callback(value				)
 
 			end
-			reliable_event_queue[10] = {}
+			reliable_event_queue[12] = {}
 			return function()
-				reliable_events[10] = nil
+				reliable_events[12] = nil
 			end
 		end,
 	},
@@ -1786,14 +1820,14 @@ local returns = {
 				["text_colour"]: (Color3),
 			}) })?),
 		})) -> ()): () -> ()
-			reliable_events[13] = callback
-			for _, value in reliable_event_queue[13] do
+			reliable_events[15] = callback
+			for _, value in reliable_event_queue[15] do
 				callback(unpack(value)				)
 
 			end
-			reliable_event_queue[13] = {}
+			reliable_event_queue[15] = {}
 			return function()
-				reliable_events[13] = nil
+				reliable_events[15] = nil
 			end
 		end,
 	},
@@ -1813,7 +1847,7 @@ local returns = {
 		}) })?))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[36][function_call_id] then
+			if reliable_event_queue[38][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -1828,32 +1862,32 @@ local returns = {
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_83)
 			alloc(len_83)
 			buffer.writestring(outgoing_buff, outgoing_apos, value, len_83)
-			reliable_event_queue[36][function_call_id] = coroutine.running()
+			reliable_event_queue[38][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
 	score_team = {
 		on = function(callback: (value: (number)) -> ())
-			table.insert(reliable_events[9], callback)
-			for _, value in reliable_event_queue[9] do
+			table.insert(reliable_events[11], callback)
+			for _, value in reliable_event_queue[11] do
 				callback(value				)
 
 			end
-			reliable_event_queue[9] = {}
+			reliable_event_queue[11] = {}
 			return function()
-				table.remove(reliable_events[9], table.find(reliable_events[9], callback))
+				table.remove(reliable_events[11], table.find(reliable_events[11], callback))
 			end
 		end,
 	},
 	score_self = {
 		on = function(callback: () -> ())
-			table.insert(reliable_events[8], callback)
-			for _ = 1, reliable_event_queue[8] do
+			table.insert(reliable_events[10], callback)
+			for _ = 1, reliable_event_queue[10] do
 				callback()
 			end
-			reliable_event_queue[8] = 0
+			reliable_event_queue[10] = 0
 			return function()
-				table.remove(reliable_events[8], table.find(reliable_events[8], callback))
+				table.remove(reliable_events[10], table.find(reliable_events[10], callback))
 			end
 		end,
 	},
@@ -1923,7 +1957,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[40][function_call_id] then
+			if reliable_event_queue[42][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -1931,7 +1965,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 34)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			reliable_event_queue[40][function_call_id] = coroutine.running()
+			reliable_event_queue[42][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2006,7 +2040,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[27][function_call_id] then
+			if reliable_event_queue[29][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2024,7 +2058,7 @@ local returns = {
 				error("Invalid enumerator")
 			end
 			buffer.writeu8(outgoing_buff, bool_43_pos_1, bool_43)
-			reliable_event_queue[27][function_call_id] = coroutine.running()
+			reliable_event_queue[29][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2035,7 +2069,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[41][function_call_id] then
+			if reliable_event_queue[43][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2045,44 +2079,56 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
 			alloc(8)
 			buffer.writef64(outgoing_buff, outgoing_apos, value)
-			reliable_event_queue[41][function_call_id] = coroutine.running()
+			reliable_event_queue[43][function_call_id] = coroutine.running()
 			return coroutine.yield()
+		end,
+	},
+	predict_arrow = {
+		set_callback = function(callback: (origin: (Vector3), direction: (Vector3), speed: (number), id: (number)) -> ()): () -> ()
+			reliable_events[0] = callback
+			for _, value in reliable_event_queue[0] do
+				task.spawn(callback, unpack(value))
+			end
+			reliable_event_queue[0] = {}
+			return function()
+				reliable_events[0] = nil
+			end
 		end,
 	},
 	pong = {
 		set_callback = function(callback: () -> ()): () -> ()
-			reliable_events[15] = callback
-			for _ = 1, reliable_event_queue[15] do
+			reliable_events[17] = callback
+			for _ = 1, reliable_event_queue[17] do
 				callback()
 			end
-			reliable_event_queue[15] = 0
+			reliable_event_queue[17] = 0
 			return function()
-				reliable_events[15] = nil
+				reliable_events[17] = nil
 			end
 		end,
 	},
 	player_profile_changed = {
 		on = function(callback: () -> ())
-			table.insert(reliable_events[18], callback)
-			for _ = 1, reliable_event_queue[18] do
+			table.insert(reliable_events[20], callback)
+			for _ = 1, reliable_event_queue[20] do
 				callback()
 			end
-			reliable_event_queue[18] = 0
+			reliable_event_queue[20] = 0
 			return function()
-				table.remove(reliable_events[18], table.find(reliable_events[18], callback))
+				table.remove(reliable_events[20], table.find(reliable_events[20], callback))
 			end
 		end,
 	},
 	play_sound = {
 		set_callback = function(callback: (name: (string), position: (Vector3)) -> ()): () -> ()
-			reliable_events[14] = callback
-			for _, value in reliable_event_queue[14] do
+			reliable_events[16] = callback
+			for _, value in reliable_event_queue[16] do
 				callback(unpack(value)				)
 
 			end
-			reliable_event_queue[14] = {}
+			reliable_event_queue[16] = {}
 			return function()
-				reliable_events[14] = nil
+				reliable_events[16] = nil
 			end
 		end,
 	},
@@ -2090,7 +2136,7 @@ local returns = {
 		call = function(origin: (Vector3), direction: (Vector3)): ((boolean))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[20][function_call_id] then
+			if reliable_event_queue[22][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2110,7 +2156,7 @@ local returns = {
 			buffer.writef32(outgoing_buff, outgoing_apos, direction.Y)
 			alloc(4)
 			buffer.writef32(outgoing_buff, outgoing_apos, direction.Z)
-			reliable_event_queue[20][function_call_id] = coroutine.running()
+			reliable_event_queue[22][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2150,9 +2196,22 @@ local returns = {
 	},
 	mine_progress = {
 		set_callback = function(callback: (cube: ((Part)?), time_fraction: (number)) -> ()): () -> ()
+			reliable_events[4] = callback
+			for _, value in reliable_event_queue[4] do
+				callback(unpack(value)				)
+
+			end
+			reliable_event_queue[4] = {}
+			return function()
+				reliable_events[4] = nil
+			end
+		end,
+	},
+	mine_finished = {
+		set_callback = function(callback: (value: (number)) -> ()): () -> ()
 			reliable_events[2] = callback
 			for _, value in reliable_event_queue[2] do
-				callback(unpack(value)				)
+				callback(value				)
 
 			end
 			reliable_event_queue[2] = {}
@@ -2161,29 +2220,16 @@ local returns = {
 			end
 		end,
 	},
-	mine_finished = {
-		set_callback = function(callback: (value: (number)) -> ()): () -> ()
-			reliable_events[0] = callback
-			for _, value in reliable_event_queue[0] do
-				callback(value				)
-
-			end
-			reliable_event_queue[0] = {}
-			return function()
-				reliable_events[0] = nil
-			end
-		end,
-	},
 	mine_failed = {
 		set_callback = function(callback: (value: (number)) -> ()): () -> ()
-			reliable_events[1] = callback
-			for _, value in reliable_event_queue[1] do
+			reliable_events[3] = callback
+			for _, value in reliable_event_queue[3] do
 				callback(value				)
 
 			end
-			reliable_event_queue[1] = {}
+			reliable_event_queue[3] = {}
 			return function()
-				reliable_events[1] = nil
+				reliable_events[3] = nil
 			end
 		end,
 	},
@@ -2259,14 +2305,14 @@ local returns = {
 	},
 	map_name = {
 		on = function(callback: (value: (string)) -> ())
-			table.insert(reliable_events[6], callback)
-			for _, value in reliable_event_queue[6] do
+			table.insert(reliable_events[8], callback)
+			for _, value in reliable_event_queue[8] do
 				callback(value				)
 
 			end
-			reliable_event_queue[6] = {}
+			reliable_event_queue[8] = {}
 			return function()
-				table.remove(reliable_events[6], table.find(reliable_events[6], callback))
+				table.remove(reliable_events[8], table.find(reliable_events[8], callback))
 			end
 		end,
 	},
@@ -2274,7 +2320,7 @@ local returns = {
 		call = function(): ((boolean))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[22][function_call_id] then
+			if reliable_event_queue[24][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2282,7 +2328,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			reliable_event_queue[22][function_call_id] = coroutine.running()
+			reliable_event_queue[24][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2293,7 +2339,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[28][function_call_id] then
+			if reliable_event_queue[30][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2301,7 +2347,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 22)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			reliable_event_queue[28][function_call_id] = coroutine.running()
+			reliable_event_queue[30][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2320,14 +2366,14 @@ local returns = {
 	},
 	kills = {
 		on = function(callback: (value: (number)) -> ())
-			table.insert(reliable_events[7], callback)
-			for _, value in reliable_event_queue[7] do
+			table.insert(reliable_events[9], callback)
+			for _, value in reliable_event_queue[9] do
 				callback(value				)
 
 			end
-			reliable_event_queue[7] = {}
+			reliable_event_queue[9] = {}
 			return function()
-				table.remove(reliable_events[7], table.find(reliable_events[7], callback))
+				table.remove(reliable_events[9], table.find(reliable_events[9], callback))
 			end
 		end,
 	},
@@ -2338,7 +2384,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[31][function_call_id] then
+			if reliable_event_queue[33][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2348,7 +2394,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
 			alloc(8)
 			buffer.writef64(outgoing_buff, outgoing_apos, value)
-			reliable_event_queue[31][function_call_id] = coroutine.running()
+			reliable_event_queue[33][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2356,7 +2402,7 @@ local returns = {
 		call = function(value: (string)): ((boolean))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[21][function_call_id] then
+			if reliable_event_queue[23][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2371,7 +2417,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, len_88)
 			alloc(len_88)
 			buffer.writestring(outgoing_buff, outgoing_apos, value, len_88)
-			reliable_event_queue[21][function_call_id] = coroutine.running()
+			reliable_event_queue[23][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2382,7 +2428,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[29][function_call_id] then
+			if reliable_event_queue[31][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2392,7 +2438,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
 			alloc(8)
 			buffer.writef64(outgoing_buff, outgoing_apos, value)
-			reliable_event_queue[29][function_call_id] = coroutine.running()
+			reliable_event_queue[31][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2407,14 +2453,14 @@ local returns = {
 			["inviter_id"]: (number),
 			["invited_at"]: (number),
 		}) })) -> ()): () -> ()
-			reliable_events[17] = callback
-			for _, value in reliable_event_queue[17] do
+			reliable_events[19] = callback
+			for _, value in reliable_event_queue[19] do
 				callback(value				)
 
 			end
-			reliable_event_queue[17] = {}
+			reliable_event_queue[19] = {}
 			return function()
-				reliable_events[17] = nil
+				reliable_events[19] = nil
 			end
 		end,
 	},
@@ -2464,14 +2510,14 @@ local returns = {
 				["rank"]: (number),
 			}) }),
 		})?)) -> ()): () -> ()
-			reliable_events[16] = callback
-			for _, value in reliable_event_queue[16] do
+			reliable_events[18] = callback
+			for _, value in reliable_event_queue[18] do
 				callback(value				)
 
 			end
-			reliable_event_queue[16] = {}
+			reliable_event_queue[18] = {}
 			return function()
-				reliable_events[16] = nil
+				reliable_events[18] = nil
 			end
 		end,
 	},
@@ -2479,7 +2525,7 @@ local returns = {
 		call = function(value: ((Player) | (string))): (({ (string) }))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[42][function_call_id] then
+			if reliable_event_queue[44][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2508,20 +2554,20 @@ local returns = {
 				error("Invalid type")
 			end
 			buffer.writeu8(outgoing_buff, bool_47_pos_1, bool_47)
-			reliable_event_queue[42][function_call_id] = coroutine.running()
+			reliable_event_queue[44][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
 	game_is_active = {
 		set_callback = function(callback: (value: (boolean)) -> ()): () -> ()
-			reliable_events[5] = callback
-			for _, value in reliable_event_queue[5] do
+			reliable_events[7] = callback
+			for _, value in reliable_event_queue[7] do
 				callback(value				)
 
 			end
-			reliable_event_queue[5] = {}
+			reliable_event_queue[7] = {}
 			return function()
-				reliable_events[5] = nil
+				reliable_events[7] = nil
 			end
 		end,
 	},
@@ -2553,7 +2599,7 @@ local returns = {
 		})?))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[38][function_call_id] then
+			if reliable_event_queue[40][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2563,7 +2609,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
 			alloc(8)
 			buffer.writef64(outgoing_buff, outgoing_apos, value)
-			reliable_event_queue[38][function_call_id] = coroutine.running()
+			reliable_event_queue[40][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2615,7 +2661,7 @@ local returns = {
 		})?))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[37][function_call_id] then
+			if reliable_event_queue[39][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2631,7 +2677,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, len_90 - 36)
 			alloc(len_90)
 			buffer.writestring(outgoing_buff, outgoing_apos, value, len_90)
-			reliable_event_queue[37][function_call_id] = coroutine.running()
+			reliable_event_queue[39][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2642,7 +2688,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[39][function_call_id] then
+			if reliable_event_queue[41][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2657,7 +2703,7 @@ local returns = {
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_91)
 			alloc(len_91)
 			buffer.writestring(outgoing_buff, outgoing_apos, value, len_91)
-			reliable_event_queue[39][function_call_id] = coroutine.running()
+			reliable_event_queue[41][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2675,7 +2721,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[25][function_call_id] then
+			if reliable_event_queue[27][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2746,7 +2792,7 @@ local returns = {
 				buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_97)
 			end
 			buffer.writeu8(outgoing_buff, bool_48_pos_1, bool_48)
-			reliable_event_queue[25][function_call_id] = coroutine.running()
+			reliable_event_queue[27][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2757,7 +2803,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[26][function_call_id] then
+			if reliable_event_queue[28][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2765,7 +2811,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, 20)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			reliable_event_queue[26][function_call_id] = coroutine.running()
+			reliable_event_queue[28][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2776,7 +2822,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[35][function_call_id] then
+			if reliable_event_queue[37][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2792,7 +2838,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, len_98 - 36)
 			alloc(len_98)
 			buffer.writestring(outgoing_buff, outgoing_apos, value, len_98)
-			reliable_event_queue[35][function_call_id] = coroutine.running()
+			reliable_event_queue[37][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
@@ -2816,7 +2862,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[24][function_call_id] then
+			if reliable_event_queue[26][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2866,32 +2912,11 @@ local returns = {
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_104)
 			alloc(len_104)
 			buffer.writestring(outgoing_buff, outgoing_apos, value["discord_invite"], len_104)
-			reliable_event_queue[24][function_call_id] = coroutine.running()
+			reliable_event_queue[26][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},
 	cancel_guild_invite = {
-		call = function(value: (number)): (({
-			["ok"]: (boolean),
-			["error"]: ((string)?),
-		}))
-			function_call_id += 1
-			function_call_id %= 256
-			if reliable_event_queue[30][function_call_id] then
-				function_call_id -= 1
-				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
-			end
-			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 24)
-			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
-			alloc(8)
-			buffer.writef64(outgoing_buff, outgoing_apos, value)
-			reliable_event_queue[30][function_call_id] = coroutine.running()
-			return coroutine.yield()
-		end,
-	},
-	ban_guild_member = {
 		call = function(value: (number)): (({
 			["ok"]: (boolean),
 			["error"]: ((string)?),
@@ -2903,13 +2928,46 @@ local returns = {
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 26)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 24)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
 			alloc(8)
 			buffer.writef64(outgoing_buff, outgoing_apos, value)
 			reliable_event_queue[32][function_call_id] = coroutine.running()
 			return coroutine.yield()
+		end,
+	},
+	ban_guild_member = {
+		call = function(value: (number)): (({
+			["ok"]: (boolean),
+			["error"]: ((string)?),
+		}))
+			function_call_id += 1
+			function_call_id %= 256
+			if reliable_event_queue[34][function_call_id] then
+				function_call_id -= 1
+				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
+			end
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 26)
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, function_call_id)
+			alloc(8)
+			buffer.writef64(outgoing_buff, outgoing_apos, value)
+			reliable_event_queue[34][function_call_id] = coroutine.running()
+			return coroutine.yield()
+		end,
+	},
+	arrow_hit = {
+		set_callback = function(callback: (hit_position: (Vector3), id: (number)) -> ()): () -> ()
+			reliable_events[1] = callback
+			for _, value in reliable_event_queue[1] do
+				task.spawn(callback, unpack(value))
+			end
+			reliable_event_queue[1] = {}
+			return function()
+				reliable_events[1] = nil
+			end
 		end,
 	},
 	accept_guild_invite = {
@@ -2919,7 +2977,7 @@ local returns = {
 		}))
 			function_call_id += 1
 			function_call_id %= 256
-			if reliable_event_queue[34][function_call_id] then
+			if reliable_event_queue[36][function_call_id] then
 				function_call_id -= 1
 				error("Zap has more than 256 calls awaiting a response, and therefore this packet has been dropped")
 			end
@@ -2935,7 +2993,7 @@ local returns = {
 			buffer.writeu8(outgoing_buff, outgoing_apos, len_105 - 36)
 			alloc(len_105)
 			buffer.writestring(outgoing_buff, outgoing_apos, value, len_105)
-			reliable_event_queue[34][function_call_id] = coroutine.running()
+			reliable_event_queue[36][function_call_id] = coroutine.running()
 			return coroutine.yield()
 		end,
 	},

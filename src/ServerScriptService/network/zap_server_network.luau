@@ -235,6 +235,13 @@ if not RunService:IsRunning() then
 		report_player = table.freeze({
 			set_callback = noop
 		}),
+		predict_arrow = table.freeze({
+			fire = noop,
+			fire_all = noop,
+			fire_except = noop,
+			fire_list = noop,
+			fire_set = noop
+		}),
 		pong = table.freeze({
 			fire = noop,
 			fire_all = noop,
@@ -385,6 +392,13 @@ if not RunService:IsRunning() then
 		ban_guild_member = table.freeze({
 			set_callback = noop
 		}),
+		arrow_hit = table.freeze({
+			fire = noop,
+			fire_all = noop,
+			fire_except = noop,
+			fire_list = noop,
+			fire_set = noop
+		}),
 		accept_guild_invite = table.freeze({
 			set_callback = noop
 		}),
@@ -432,32 +446,18 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	player_map[player] = nil
 end)
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
-})
-export type mode_stats = ({
-	["wins"]: (number),
-	["goals"]: (number),
-	["kills"]: (number),
-	["losses"]: (number),
-	["deaths"]: (number),
-})
-export type network_inventory = ({ ({
+export type network_inventory_slot = ({
 	["kind"]: "empty",
 } | {
 	["kind"]: "item",
 	["item_id"]: (string),
 	["amount"]: (number),
 	["data"]: ((unknown)),
-}) })
-export type username = (string)
-export type user_id = (number)
-export type entity = ((Player) | (string))
+})
+export type rank_point = ({
+	["time"]: (number),
+	["rank"]: (number),
+})
 export type guild_id = (string)
 export type guild_snapshot = ({
 	["id"]: (string),
@@ -512,23 +512,37 @@ export type guild_info_input = ({
 	["banner"]: (string),
 	["discord_invite"]: (string),
 })
-export type rank_point = ({
-	["time"]: (number),
-	["rank"]: (number),
+export type user_id = (number)
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
 })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
+export type mode_stats = ({
+	["wins"]: (number),
+	["goals"]: (number),
+	["kills"]: (number),
+	["losses"]: (number),
+	["deaths"]: (number),
 })
-export type network_inventory_slot = ({
+export type username = (string)
+export type entity = ((Player) | (string))
+export type network_inventory = ({ ({
 	["kind"]: "empty",
 } | {
 	["kind"]: "item",
 	["item_id"]: (string),
 	["amount"]: (number),
 	["data"]: ((unknown)),
+}) })
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
 })
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
 
 local function send_events()
 	for player, outgoing in player_map do
@@ -730,7 +744,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[27](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 33)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 35)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_8 = 0
@@ -760,7 +774,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[13](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 19)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 21)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_10 = 0
@@ -780,7 +794,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[17](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 23)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 25)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_11 = 0
@@ -815,7 +829,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[30](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 36)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 38)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_12 = 0
@@ -853,7 +867,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[34](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 40)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 42)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_13 = 0
@@ -887,7 +901,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[21](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 27)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 29)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_15 = 0
@@ -916,7 +930,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[35](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 41)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 43)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_16 = 0
@@ -946,7 +960,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[14](player_2, value_1, value_2)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 20)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 22)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_17 = 0
@@ -966,7 +980,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[16](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 22)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 24)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_18 = 0
@@ -986,7 +1000,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[22](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 28)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 30)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_19 = 0
@@ -1015,7 +1029,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[25](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 31)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 33)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_20 = 0
@@ -1047,7 +1061,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[15](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 21)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 23)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_21 = 0
@@ -1068,7 +1082,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[23](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 29)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 31)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_22 = 0
@@ -1109,7 +1123,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[36](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 42)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 44)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local len_18 = #ret_1
@@ -1136,7 +1150,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[32](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 38)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 40)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_24 = 0
@@ -1245,7 +1259,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[31](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 37)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 39)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_25 = 0
@@ -1425,7 +1439,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[33](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 39)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 41)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_27 = 0
@@ -1503,7 +1517,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[19](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 25)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 27)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_29 = 0
@@ -1531,7 +1545,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[20](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 26)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 28)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_30 = 0
@@ -1564,7 +1578,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[29](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 35)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 37)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_31 = 0
@@ -1617,7 +1631,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[18](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 24)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 26)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_32 = 0
@@ -1646,7 +1660,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[24](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 30)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 32)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_33 = 0
@@ -1675,7 +1689,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[26](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 32)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 34)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_34 = 0
@@ -1708,7 +1722,7 @@ reliable.OnServerEvent:Connect(function(player, buff, inst)
 					local ret_1 = reliable_events[28](player_2, value_1)
 					load_player(player_2)
 					alloc(1)
-					buffer.writeu8(outgoing_buff, outgoing_apos, 34)
+					buffer.writeu8(outgoing_buff, outgoing_apos, 36)
 					alloc(1)
 					buffer.writeu8(outgoing_buff, outgoing_apos, call_id_2)
 					local bool_35 = 0
@@ -1769,7 +1783,7 @@ local returns = {
 		}))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
 			local bool_37 = 0
 			local bool_37_pos_1 = alloc(1)
 			if value["target"] ~= nil then
@@ -1830,7 +1844,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
 			local bool_39 = 0
 			local bool_39_pos_1 = alloc(1)
 			if value["target"] ~= nil then
@@ -1898,7 +1912,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
 			local bool_41 = 0
 			local bool_41_pos_1 = alloc(1)
 			if value["target"] ~= nil then
@@ -1968,7 +1982,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
 			local bool_43 = 0
 			local bool_43_pos_1 = alloc(1)
 			if value["target"] ~= nil then
@@ -2036,7 +2050,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
 			local bool_45 = 0
 			local bool_45_pos_1 = alloc(1)
 			if value["target"] ~= nil then
@@ -2105,7 +2119,7 @@ local returns = {
 		}))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
 			local bool_47 = 0
 			local bool_47_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
@@ -2160,7 +2174,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
 			local bool_49 = 0
 			local bool_49_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
@@ -2222,7 +2236,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
 			local bool_51 = 0
 			local bool_51_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
@@ -2286,7 +2300,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
 			local bool_53 = 0
 			local bool_53_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
@@ -2348,7 +2362,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
 			local bool_55 = 0
 			local bool_55_pos_1 = alloc(1)
 			if value["inventory"] ~= nil then
@@ -2429,7 +2443,7 @@ local returns = {
 		fire = function(player: Player, fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
 			local bool_57 = 0
 			local bool_57_pos_1 = alloc(1)
 			alloc(4)
@@ -2466,7 +2480,7 @@ local returns = {
 		fire_all = function(fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
 			local bool_58 = 0
 			local bool_58_pos_1 = alloc(1)
 			alloc(4)
@@ -2510,7 +2524,7 @@ local returns = {
 		fire_except = function(except: Player, fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
 			local bool_59 = 0
 			local bool_59_pos_1 = alloc(1)
 			alloc(4)
@@ -2556,7 +2570,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
 			local bool_60 = 0
 			local bool_60_pos_1 = alloc(1)
 			alloc(4)
@@ -2600,7 +2614,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, fade_in: (number), stay: (number), fade_out: (number), top_text: (string), bottom_text: ((string)?), colour: ((Color3)?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
 			local bool_61 = 0
 			local bool_61_pos_1 = alloc(1)
 			alloc(4)
@@ -2689,7 +2703,7 @@ local returns = {
 		}))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
 			local bool_62 = 0
 			local bool_62_pos_1 = alloc(1)
 			alloc(4)
@@ -2769,7 +2783,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
 			local bool_64 = 0
 			local bool_64_pos_1 = alloc(1)
 			alloc(4)
@@ -2856,7 +2870,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
 			local bool_66 = 0
 			local bool_66_pos_1 = alloc(1)
 			alloc(4)
@@ -2945,7 +2959,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
 			local bool_68 = 0
 			local bool_68_pos_1 = alloc(1)
 			alloc(4)
@@ -3032,7 +3046,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
 			local bool_70 = 0
 			local bool_70_pos_1 = alloc(1)
 			alloc(4)
@@ -3109,7 +3123,7 @@ local returns = {
 		fire = function(player: Player, value: (string))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
 			local len_133 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_133)
@@ -3120,7 +3134,7 @@ local returns = {
 		fire_all = function(value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
 			local len_134 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_134)
@@ -3138,7 +3152,7 @@ local returns = {
 		fire_except = function(except: Player, value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
 			local len_135 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_135)
@@ -3158,7 +3172,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
 			local len_136 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_136)
@@ -3176,7 +3190,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 12)
 			local len_137 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_137)
@@ -3203,7 +3217,7 @@ local returns = {
 		}))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
 			local bool_72 = 0
 			local bool_72_pos_1 = alloc(1)
 			alloc(4)
@@ -3251,7 +3265,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
 			local bool_73 = 0
 			local bool_73_pos_1 = alloc(1)
 			alloc(4)
@@ -3306,7 +3320,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
 			local bool_74 = 0
 			local bool_74_pos_1 = alloc(1)
 			alloc(4)
@@ -3363,7 +3377,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
 			local bool_75 = 0
 			local bool_75_pos_1 = alloc(1)
 			alloc(4)
@@ -3418,7 +3432,7 @@ local returns = {
 		}))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 13)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
 			local bool_76 = 0
 			local bool_76_pos_1 = alloc(1)
 			alloc(4)
@@ -3488,7 +3502,7 @@ local returns = {
 		fire = function(player: Player, value: (number))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, value)
 			player_map[player] = save()
@@ -3496,7 +3510,7 @@ local returns = {
 		fire_all = function(value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -3511,7 +3525,7 @@ local returns = {
 		fire_except = function(except: Player, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -3528,7 +3542,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -3543,7 +3557,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 11)
 			alloc(1)
 			buffer.writeu8(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -3560,13 +3574,13 @@ local returns = {
 		fire = function(player: Player)
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
 			player_map[player] = save()
 		end,
 		fire_all = function()
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -3579,7 +3593,7 @@ local returns = {
 		fire_except = function(except: Player)
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -3594,7 +3608,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player })
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -3607,7 +3621,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any })
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 10)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -3694,17 +3708,159 @@ local returns = {
 			end
 		end,
 	},
+	predict_arrow = {
+		fire = function(player: Player, origin: (Vector3), direction: (Vector3), speed: (number), id: (number))
+			load_player(player)
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Z)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Z)
+			alloc(8)
+			buffer.writef64(outgoing_buff, outgoing_apos, speed)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			player_map[player] = save()
+		end,
+		fire_all = function(origin: (Vector3), direction: (Vector3), speed: (number), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Z)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Z)
+			alloc(8)
+			buffer.writef64(outgoing_buff, outgoing_apos, speed)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in Players:GetPlayers() do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
+			end
+		end,
+		fire_except = function(except: Player, origin: (Vector3), direction: (Vector3), speed: (number), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Z)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Z)
+			alloc(8)
+			buffer.writef64(outgoing_buff, outgoing_apos, speed)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in Players:GetPlayers() do
+				if player ~= except then
+					load_player(player)
+					alloc(used)
+					buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+					table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+					player_map[player] = save()
+				end
+			end
+		end,
+		fire_list = function(list: { [unknown]: Player }, origin: (Vector3), direction: (Vector3), speed: (number), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Z)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Z)
+			alloc(8)
+			buffer.writef64(outgoing_buff, outgoing_apos, speed)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in list do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
+			end
+		end,
+		fire_set = function(set: { [Player]: any }, origin: (Vector3), direction: (Vector3), speed: (number), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, origin.Z)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, direction.Z)
+			alloc(8)
+			buffer.writef64(outgoing_buff, outgoing_apos, speed)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for player in set do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
+			end
+		end,
+	},
 	pong = {
 		fire = function(player: Player)
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
 			player_map[player] = save()
 		end,
 		fire_all = function()
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -3717,7 +3873,7 @@ local returns = {
 		fire_except = function(except: Player)
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -3732,7 +3888,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player })
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -3745,7 +3901,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any })
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 15)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -3760,13 +3916,13 @@ local returns = {
 		fire = function(player: Player)
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 20)
 			player_map[player] = save()
 		end,
 		fire_all = function()
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 20)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				load_player(player)
@@ -3779,7 +3935,7 @@ local returns = {
 		fire_except = function(except: Player)
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 20)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in Players:GetPlayers() do
 				if player ~= except then
@@ -3794,7 +3950,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player })
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 20)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for _, player in list do
 				load_player(player)
@@ -3807,7 +3963,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any })
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 20)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
 			for player in set do
 				load_player(player)
@@ -3822,7 +3978,7 @@ local returns = {
 		fire = function(player: Player, name: (string), position: (Vector3))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
 			local len_158 = #name
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_158)
@@ -3839,7 +3995,7 @@ local returns = {
 		fire_all = function(name: (string), position: (Vector3))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
 			local len_159 = #name
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_159)
@@ -3863,7 +4019,7 @@ local returns = {
 		fire_except = function(except: Player, name: (string), position: (Vector3))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
 			local len_160 = #name
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_160)
@@ -3889,7 +4045,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, name: (string), position: (Vector3))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
 			local len_161 = #name
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_161)
@@ -3913,7 +4069,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, name: (string), position: (Vector3))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 14)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
 			local len_162 = #name
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_162)
@@ -3971,7 +4127,7 @@ local returns = {
 		fire = function(player: Player, cube: ((Part)?), time_fraction: (number))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
 			local bool_77 = 0
 			local bool_77_pos_1 = alloc(1)
 			if cube ~= nil then
@@ -3987,7 +4143,7 @@ local returns = {
 		fire_all = function(cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
 			local bool_78 = 0
 			local bool_78_pos_1 = alloc(1)
 			if cube ~= nil then
@@ -4010,7 +4166,7 @@ local returns = {
 		fire_except = function(except: Player, cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
 			local bool_79 = 0
 			local bool_79_pos_1 = alloc(1)
 			if cube ~= nil then
@@ -4035,7 +4191,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
 			local bool_80 = 0
 			local bool_80_pos_1 = alloc(1)
 			if cube ~= nil then
@@ -4058,7 +4214,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, cube: ((Part)?), time_fraction: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 4)
 			local bool_81 = 0
 			local bool_81_pos_1 = alloc(1)
 			if cube ~= nil then
@@ -4083,7 +4239,7 @@ local returns = {
 		fire = function(player: Player, value: (number))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			player_map[player] = save()
@@ -4091,7 +4247,7 @@ local returns = {
 		fire_all = function(value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4106,7 +4262,7 @@ local returns = {
 		fire_except = function(except: Player, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4123,7 +4279,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4138,7 +4294,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 0)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 2)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4155,7 +4311,7 @@ local returns = {
 		fire = function(player: Player, value: (number))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			player_map[player] = save()
@@ -4163,7 +4319,7 @@ local returns = {
 		fire_all = function(value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4178,7 +4334,7 @@ local returns = {
 		fire_except = function(except: Player, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4195,7 +4351,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4210,7 +4366,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 3)
 			alloc(4)
 			buffer.writeu32(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4250,7 +4406,7 @@ local returns = {
 		fire = function(player: Player, value: (string))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
 			local len_163 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_163)
@@ -4261,7 +4417,7 @@ local returns = {
 		fire_all = function(value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
 			local len_164 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_164)
@@ -4279,7 +4435,7 @@ local returns = {
 		fire_except = function(except: Player, value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
 			local len_165 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_165)
@@ -4299,7 +4455,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
 			local len_166 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_166)
@@ -4317,7 +4473,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (string))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 6)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 8)
 			local len_167 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_167)
@@ -4446,7 +4602,7 @@ local returns = {
 		fire = function(player: Player, value: (number))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, value)
 			player_map[player] = save()
@@ -4454,7 +4610,7 @@ local returns = {
 		fire_all = function(value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4469,7 +4625,7 @@ local returns = {
 		fire_except = function(except: Player, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4486,7 +4642,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4501,7 +4657,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (number))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 9)
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, value)
 			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
@@ -4557,7 +4713,7 @@ local returns = {
 		}) }))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 19)
 			local len_168 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_168)
@@ -4609,7 +4765,7 @@ local returns = {
 		}) }))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 19)
 			local len_174 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_174)
@@ -4668,7 +4824,7 @@ local returns = {
 		}) }))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 19)
 			local len_180 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_180)
@@ -4729,7 +4885,7 @@ local returns = {
 		}) }))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 19)
 			local len_186 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_186)
@@ -4788,7 +4944,7 @@ local returns = {
 		}) }))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 17)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 19)
 			local len_192 = #value
 			alloc(2)
 			buffer.writeu16(outgoing_buff, outgoing_apos, len_192)
@@ -4884,7 +5040,7 @@ local returns = {
 		})?))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
 			local bool_82 = 0
 			local bool_82_pos_1 = alloc(1)
 			if value ~= nil then
@@ -5096,7 +5252,7 @@ local returns = {
 		})?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
 			local bool_84 = 0
 			local bool_84_pos_1 = alloc(1)
 			if value ~= nil then
@@ -5315,7 +5471,7 @@ local returns = {
 		})?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
 			local bool_86 = 0
 			local bool_86_pos_1 = alloc(1)
 			if value ~= nil then
@@ -5536,7 +5692,7 @@ local returns = {
 		})?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
 			local bool_88 = 0
 			local bool_88_pos_1 = alloc(1)
 			if value ~= nil then
@@ -5755,7 +5911,7 @@ local returns = {
 		})?))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 16)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 18)
 			local bool_90 = 0
 			local bool_90_pos_1 = alloc(1)
 			if value ~= nil then
@@ -5940,7 +6096,7 @@ local returns = {
 		fire = function(player: Player, value: (boolean))
 			load_player(player)
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
 			local bool_92 = 0
 			local bool_92_pos_1 = alloc(1)
 			if value then
@@ -5952,7 +6108,7 @@ local returns = {
 		fire_all = function(value: (boolean))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
 			local bool_93 = 0
 			local bool_93_pos_1 = alloc(1)
 			if value then
@@ -5971,7 +6127,7 @@ local returns = {
 		fire_except = function(except: Player, value: (boolean))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
 			local bool_94 = 0
 			local bool_94_pos_1 = alloc(1)
 			if value then
@@ -5992,7 +6148,7 @@ local returns = {
 		fire_list = function(list: { [unknown]: Player }, value: (boolean))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
 			local bool_95 = 0
 			local bool_95_pos_1 = alloc(1)
 			if value then
@@ -6011,7 +6167,7 @@ local returns = {
 		fire_set = function(set: { [Player]: any }, value: (boolean))
 			load_empty()
 			alloc(1)
-			buffer.writeu8(outgoing_buff, outgoing_apos, 5)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 7)
 			local bool_96 = 0
 			local bool_96_pos_1 = alloc(1)
 			if value then
@@ -6208,6 +6364,108 @@ local returns = {
 			reliable_events[26] = callback
 			return function()
 				reliable_events[26] = nil
+			end
+		end,
+	},
+	arrow_hit = {
+		fire = function(player: Player, hit_position: (Vector3), id: (number))
+			load_player(player)
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Z)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			player_map[player] = save()
+		end,
+		fire_all = function(hit_position: (Vector3), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Z)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in Players:GetPlayers() do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
+			end
+		end,
+		fire_except = function(except: Player, hit_position: (Vector3), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Z)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in Players:GetPlayers() do
+				if player ~= except then
+					load_player(player)
+					alloc(used)
+					buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+					table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+					player_map[player] = save()
+				end
+			end
+		end,
+		fire_list = function(list: { [unknown]: Player }, hit_position: (Vector3), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Z)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for _, player in list do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
+			end
+		end,
+		fire_set = function(set: { [Player]: any }, hit_position: (Vector3), id: (number))
+			load_empty()
+			alloc(1)
+			buffer.writeu8(outgoing_buff, outgoing_apos, 1)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.X)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Y)
+			alloc(4)
+			buffer.writef32(outgoing_buff, outgoing_apos, hit_position.Z)
+			alloc(4)
+			buffer.writeu32(outgoing_buff, outgoing_apos, id)
+			local buff, used, inst = outgoing_buff, outgoing_used, outgoing_inst
+			for player in set do
+				load_player(player)
+				alloc(used)
+				buffer.copy(outgoing_buff, outgoing_apos, buff, 0, used)
+				table.move(inst, 1, #inst, #outgoing_inst + 1, outgoing_inst)
+				player_map[player] = save()
 			end
 		end,
 	},
