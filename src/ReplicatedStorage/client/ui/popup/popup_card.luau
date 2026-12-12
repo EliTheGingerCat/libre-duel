@@ -4,6 +4,7 @@ const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
 const POPUP_LAYOUT = require(script.Parent.POPUP_LAYOUT)
 const React = require(ReplicatedStorage.Packages.react)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 const popup_buttons = require(script.Parent.buttons.popup_buttons)
 const popup_close_button = require(script.Parent.popup_close_button)
 const popup_management = require(script.Parent.popup_management)
@@ -80,6 +81,7 @@ const function popup_card(props: { popup: popup })
 		scale = create_element("UIScale", { Scale = entrance_motion:map(get_entrance_scale) }),
 		surface = create_element(surface, { radius = POPUP_LAYOUT.CORNER_RADIUS }),
 		close_button = create_element(popup_close_button, { on_activated = on_close_activated }),
+		blur = create_element(blur),
 		container = create_element("Frame", {
 			Name = "container",
 			Size = UDim2.fromScale(1, 0),

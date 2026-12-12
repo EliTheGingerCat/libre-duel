@@ -1,7 +1,7 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
--- local RunService = game:GetService("RunService")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- const RunService = game:GetService("RunService")
 
-local React = require(ReplicatedStorage.Packages.react)
+const React = require(ReplicatedStorage.Packages.react)
 
 const function shadow(props: { [string]: unknown })
 -- 	if not RunService:IsStudio() then

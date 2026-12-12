@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local blur = require(script.Parent.Parent.components.decoration.blur)
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
 const HUD_DEFAULTS = require(script.Parent.Parent.hud.HUD_DEFAULTS)
@@ -353,6 +354,7 @@ const function slots_container(props: { preview: boolean? })
 		}),
 		shadow = create_element(shadow, { ShowBehindParent = false, BlurRadius = UDim.new(0, 8), Transparency = 0.3 }),
 		stroke = create_element(gradient_stroke),
+		blur = create_element(blur),
 		slots = create_element(React.Fragment, {}, slots),
 	})
 end

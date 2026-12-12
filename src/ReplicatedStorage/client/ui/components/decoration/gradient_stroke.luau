@@ -1,8 +1,8 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local React = require(ReplicatedStorage.Packages.react)
+const React = require(ReplicatedStorage.Packages.react)
 
-local create_element = React.createElement
+const create_element = React.createElement
 
 const function gradient_stroke(props: {
 	colour: Color3?,

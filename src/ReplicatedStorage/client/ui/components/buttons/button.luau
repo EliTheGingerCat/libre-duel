@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
 local React = require(ReplicatedStorage.Packages.react)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 local animated_button = require(script.Parent.animated_button)
 local button_motion = require(script.Parent.button_motion)
 local surface = require(script.Parent.Parent.controls.surface)
@@ -11,6 +12,7 @@ const function button(props: {
 	text: string?,
 	on_activated: (() -> ())?,
 	size: UDim2?,
+	blur: boolean,
 	danger: boolean?,
 	large: boolean?,
 	icon: string?,
@@ -41,6 +43,7 @@ const function button(props: {
 			surface,
 			{ radius = props.radius or (if large then 60 else 25), danger = props.danger, colour = props.colour }
 		),
+		blur = if props.blur then React.createElement(blur) else nil,
 		padding = React.createElement("UIPadding", {
 			PaddingLeft = UDim.new(0, 20),
 			PaddingRight = UDim.new(0, 20),
@@ -53,7 +56,6 @@ const function button(props: {
 			Image = props.icon,
 			ImageColor3 = props.colour or Color3.new(0.5, 0.5, 0.5),
 		}),
-		-- Centres the icon and text as one group, so the button stays balanced.
 		inline = inline_icon and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,

@@ -16,6 +16,7 @@ local use_editor_enabled = require(script.Parent.Parent.hud.editor.use_editor_en
 local use_queue_status = require(script.Parent.use_queue_status)
 local use_viewport_scale = require(script.Parent.Parent.components.hooks.use_viewport_scale)
 const zap_client_network = require(ReplicatedStorage.client.network.zap_client_network)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 
 local create_element = React.createElement
 
@@ -75,6 +76,7 @@ const function queue_status(props: use_editable_hud.props)
 				shadow,
 				{ ShowBehindParent = false, BlurRadius = UDim.new(0, 8), Transparency = 0.3 }
 			),
+			blur = create_element(blur),
 			corner = create_element("UICorner", { CornerRadius = UDim.new(0, 50) }),
 			stroke = create_element(gradient_stroke),
 			mode_icon = create_element("ImageLabel", {

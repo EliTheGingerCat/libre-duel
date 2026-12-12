@@ -3,6 +3,7 @@ const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
 const React = require(ReplicatedStorage.Packages.react)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 const SECTION_CARD_LAYOUT = require(script.Parent.SECTION_CARD_LAYOUT)
 
 const create_element = React.createElement
@@ -52,6 +53,7 @@ const function section_card(props: props)
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}),
 		content = create_element(React.Fragment, nil, props.children),
+		blur = create_element(blur),
 	})
 end
 

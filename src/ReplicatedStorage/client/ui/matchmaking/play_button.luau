@@ -118,6 +118,7 @@ const function play_button(props: use_editable_hud.props)
 				colour = COLOURS.success,
 				radius = SIZE.Y.Offset / 2,
 				size = SIZE,
+				blur = true,
 				interactable = not editor_enabled and not props.preview,
 				on_activated = open_mode_selector,
 			}),

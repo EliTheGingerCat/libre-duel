@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
 local React = require(ReplicatedStorage.Packages.react)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 local animated_button = require(script.Parent.Parent.buttons.animated_button)
 local button_motion = require(script.Parent.Parent.buttons.button_motion)
 local gradient_stroke = require(script.Parent.Parent.decoration.gradient_stroke)
@@ -90,6 +91,7 @@ const function menu_window(props: props)
 				shadow,
 				{ ShowBehindParent = false, BlurRadius = UDim.new(0, 8), Transparency = 0.3 }
 			),
+			blur = create_element(blur),
 			stroke = create_element(gradient_stroke),
 			title = create_element("TextLabel", {
 				AnchorPoint = Vector2.new(0.5, 0),

@@ -20,6 +20,7 @@ local tablist_state = require(script.Parent.tablist_state)
 local use_if_key_held = require(script.Parent.Parent.components.hooks.use_if_key_held)
 local use_viewport_scale = require(script.Parent.Parent.components.hooks.use_viewport_scale)
 const zap_client_network = require(ReplicatedStorage.client.network.zap_client_network)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 
 local create_element = React.createElement
 local local_player = Players.LocalPlayer
@@ -255,6 +256,7 @@ const function tablist(props: use_editable_hud.props)
 				BackgroundTransparency = 0.5,
 			},
 			create_element(shadow, { ShowBehindParent = false, BlurRadius = UDim.new(0, 8), Transparency = 0.3 }),
+			create_element(blur),
 			create_element("UICorner", {
 				CornerRadius = UDim.new(0, 39),
 			}),

@@ -1,7 +1,3 @@
--- Where each HUD widget starts before the player moves it in the editor.
--- stack_offset is multiplied by the widget's viewport scale and added to its Y offset, so it clears scaled neighbours.
--- hidden widgets start off the screen, as if removed, until added from the selector.
--- supports_device lists the input devices the widget shows on (see input_device), nil means all of them.
 const HUD_DEFAULTS = {
 	ComboCounter = {
 		size = Vector2.new(168, 42),

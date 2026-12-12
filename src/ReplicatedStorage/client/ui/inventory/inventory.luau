@@ -19,6 +19,7 @@ local use_shake = require(script.Parent.use_shake)
 local use_ui_motion = require(script.Parent.Parent.components.hooks.use_ui_motion)
 local use_viewport_scale = require(script.Parent.Parent.components.hooks.use_viewport_scale)
 local viewed_inventory = require(ReplicatedStorage.client.inventory.viewed_inventory)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 
 local create_element = React.createElement
 
@@ -342,6 +343,7 @@ const function inventory()
 				shadow,
 				{ ShowBehindParent = false, BlurRadius = UDim.new(0, 8), Transparency = 0.3 }
 			),
+			blur = create_element(blur),
 			stroke = create_element(gradient_stroke),
 			top = create_element("Frame", {
 				BackgroundTransparency = 1,

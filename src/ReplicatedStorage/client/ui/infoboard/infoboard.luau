@@ -10,6 +10,7 @@ local shadow = require(script.Parent.Parent.components.decoration.shadow)
 local use_editable_hud = require(script.Parent.Parent.hud.use_editable_hud)
 const use_game_is_active = require(script.Parent.Parent.match.use_game_is_active)
 const zap_client_network = require(ReplicatedStorage.client.network.zap_client_network)
+const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 
 local create_element = React.createElement
 local use_effect = React.useEffect
@@ -260,6 +261,7 @@ const function infoboard(props: use_editable_hud.props)
 				PaddingTop = UDim.new(0, 15),
 			}),
 			create_element(shadow, { ShowBehindParent = false, BlurRadius = UDim.new(0, 8), Transparency = 0.3 }),
+			create_element(blur),
 			create_element("UICorner", {
 				CornerRadius = UDim.new(0.3, 0),
 			}),
