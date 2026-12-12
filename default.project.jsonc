@@ -79,10 +79,10 @@
         "CharacterJumpHeight": 3,
         "CharacterUseJumpPower": false,
         "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": {
+      	"$path": "./src/StarterPlayerScripts"
       }
-    },
-    "StarterPlayerScripts": {
-    	"$path": "./src/StarterPlayerScripts"
     },
     "TextChatService": {
       "$properties": {
