@@ -1,4 +1,5 @@
 const KEYBINDS = {
+	change_camera_perspective = Enum.KeyCode.R,
 	components_showcase = Enum.KeyCode.C,
 	debug_local = Enum.KeyCode.P,
 	debug_server = Enum.KeyCode.M,
