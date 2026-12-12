@@ -81,6 +81,9 @@
         "EnableMouseLockOption": false
       }
     },
+    "StarterPlayerScripts": {
+    	"$path": "./src/StarterPlayerScripts"
+    },
     "TextChatService": {
       "$properties": {
         "ChatVersion": "TextChatService"
