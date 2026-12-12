@@ -21,16 +21,16 @@ if pgrep -x rojo > /dev/null; then
     fi
 fi
 
-rojo sourcemap default.project.json --include-non-scripts --watch -o sourcemap.json &
+rojo sourcemap default.project.jsonc --include-non-scripts --watch -o sourcemap.json &
 sourcemap_pid=$!
 
 lune run git_info
 
-project_file="default.project.json"
+project_file="default.project.jsonc"
 if [[ "$1" == "--nm" || "$1" == "--no-map" ]]; then
 	shift
 	lune run generate_no_map
-	project_file="no_map.project.json"
+	project_file="no_map.project.jsonc"
 	echo "
 	Serving without a map | localhost:34872"
 else
