@@ -1,3 +1,5 @@
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const signal = require(ReplicatedStorage.Packages.signal)
 local camera_perspective_util = {}
 
 export type camera_perspective = "first" | "back" | "front"
@@ -5,12 +7,16 @@ const PERSPECTIVES: {camera_perspective} = {"first", "back", "front"}
 
 local current_perspective: camera_perspective = "first"
 
+camera_perspective_util.perspective_changed = signal.new()
+
 function camera_perspective_util.get(): camera_perspective
 	return current_perspective
 end
 
 function camera_perspective_util.set(perspective: camera_perspective): ()
 	current_perspective = perspective
+
+	camera_perspective_util.perspective_changed:Fire(current_perspective)
 end
 
 function camera_perspective_util.cycle(): camera_perspective
@@ -22,8 +28,11 @@ function camera_perspective_util.cycle(): camera_perspective
 
 	const new_perspective: camera_perspective = PERSPECTIVES[current_perspective_index]
 	current_perspective = new_perspective
+
+	camera_perspective_util.perspective_changed:Fire(current_perspective)
+
 	return new_perspective
 end
 
 
-return camera_perspective_util
+return table.freeze(camera_perspective_util)

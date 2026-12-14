@@ -1,7 +1,9 @@
 local Players = game:GetService("Players")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+const camera_perspective_util = require(ReplicatedStorage.client.camera.camera_perspective.camera_perspective_util)
 local get_nearest_supported_point = require(script.Parent.get_nearest_supported_point)
 const SNEAKING_CONSTANTS = require(script.Parent.SNEAKING_CONSTANTS)
 
@@ -177,7 +179,8 @@ const function get_safe_direction(vec: Vector3): Vector3
 end
 
 const function move_with_edge_check(self: any, vec: Vector3, face: boolean): ()
-	old_move_function(self, get_safe_direction(vec), face)
+	print(if camera_perspective_util.get() ~= "front" then vec else -vec)
+	old_move_function(self, get_safe_direction(if camera_perspective_util.get() ~= "front" then vec else -vec), face)
 end
 
 const function destroy_pad(): ()

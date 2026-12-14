@@ -338,12 +338,9 @@ RunService:BindToRenderStep("libre_duel_camera", Enum.RenderPriority.Camera.Valu
 
 	if camera_perspective ~= "first" then
 		local pos = get_collision_point(position, cframe.LookVector * -8)
-
 		if camera_perspective == "back" then
-			print("back")
 			cframe += cframe.LookVector * -math.min((cframe.Position - pos).Magnitude - 0.3, 8)
 		else
-			print("front")
 			cframe += cframe.LookVector * -math.min((cframe.Position - pos).Magnitude - 0.3, 8)
 		end
 	end
@@ -353,3 +350,20 @@ RunService:BindToRenderStep("libre_duel_camera", Enum.RenderPriority.Camera.Valu
 	mouse_movement = Vector2.zero
 	touch_movement = Vector2.zero
 end)
+
+const function on_perspective_changed(new_perspective: camera_perspective_util.camera_perspective)
+	if new_perspective == "back" then
+		return
+	end
+	camera.CFrame *= CFrame.Angles(0, math.pi, 0)
+end
+
+-- welcome to luau type checking...
+--[[
+TypeError: Expected this to be
+	'(string | string | string) -> ()'
+but got
+	'("back" | "first" | "front") -> ()'
+]]
+
+camera_perspective_util.perspective_changed:Connect(on_perspective_changed :: (string | string | string) -> ())

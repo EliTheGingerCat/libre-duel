@@ -1,5 +1,7 @@
 local Players = game:GetService("Players")
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+const signal = require(ReplicatedStorage.Packages.signal)
 const SNEAKING_CONSTANTS = require(script.Parent.SNEAKING_CONSTANTS)
 local debug_print = require(script.Parent.Parent.util.debug_print)
 
@@ -10,7 +12,11 @@ local player = Players.LocalPlayer
 
 const SNEAK_CAMERA_OFFSET = Vector3.new(0, SNEAKING_CONSTANTS.camera_offset, 0)
 
+local sneak_util = {}
+
 local sneaking_state: boolean = false
+
+sneak_util.on_sneaking_changed = signal.new()
 
 const function get_humanoid(): Humanoid?
 	const character = player.Character
@@ -20,13 +26,18 @@ const function get_humanoid(): Humanoid?
 	return character:FindFirstChildOfClass("Humanoid")
 end
 
-const function set_player_sneak(set_to_state: boolean)
+function sneak_util.get(): boolean
+	return sneaking_state
+end
+
+function sneak_util.set_player_sneak(set_to_state: boolean)
 	if sneaking_state == set_to_state then
 		debug_print("Sneak state unchanged.")
 		return
 	end
 
 	sneaking_state = set_to_state
+	sneak_util.on_sneaking_changed:Fire(set_to_state)
 
 	-- the state still has to flip without a character, otherwise releasing while dead leaves it stuck on
 	const humanoid = get_humanoid()
@@ -58,4 +69,4 @@ end
 
 player.CharacterAdded:Connect(on_character_added)
 
-return set_player_sneak
+return sneak_util

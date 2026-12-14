@@ -13,7 +13,7 @@ if not RunService:IsStudio() then
 end
 
 const STUDIO_MODE: MODE_DEFINITIONS.mode_id = "bridge_solo"
-const START_DELAY = 5
+const START_DELAY = 0
 
 local current: match.match? = nil
 local start_thread: thread? = nil
