@@ -7,7 +7,6 @@ Modified by breter98 to fit the codebase better
 
 ]]
 
-
 const ContextActionService = game:GetService("ContextActionService")
 const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
@@ -31,14 +30,14 @@ const HIDE_IN_FIRST_PERSON = {
 	"Fire",
 	"Smoke",
 	"Sparkles",
-	"Explosion"
+	"Explosion",
 }
 
 const camera = workspace:WaitForChild("Camera")
 const local_player = Players.LocalPlayer
 local last_position = Vector3.zero
-local modifiable_items: {Instance} = {}
-local transparency_connections: {RBXScriptConnection} = {}
+local modifiable_items: { Instance } = {}
+local transparency_connections: { RBXScriptConnection } = {}
 
 local function get_position(): Vector3
 	local position: Vector3?
@@ -127,7 +126,7 @@ local function adjust_touch_pinch_sensitivity(delta: Vector2): Vector2
 		return delta
 	end
 
-	local curveY = 1 - (2 * math.abs(pitch) / math.pi)^0.75
+	local curveY = 1 - (2 * math.abs(pitch) / math.pi) ^ 0.75
 
 	local sensitivity = curveY * (1 - MIN_TOUCH_SENSITIVITY_FRACTION) + MIN_TOUCH_SENSITIVITY_FRACTION
 
@@ -151,11 +150,7 @@ local function is_in_dynamic_thumbstick_area(pos: Vector3): boolean
 	local posTopLeft = thumbstickFrame.AbsolutePosition
 	local posBottomRight = posTopLeft + thumbstickFrame.AbsoluteSize
 
-	return
-		pos.X >= posTopLeft.X and
-		pos.Y >= posTopLeft.Y and
-		pos.X <= posBottomRight.X and
-		pos.Y <= posBottomRight.Y
+	return pos.X >= posTopLeft.X and pos.Y >= posTopLeft.Y and pos.X <= posBottomRight.X and pos.Y <= posBottomRight.Y
 end
 
 local K_CURVATURE = 2
@@ -171,7 +166,7 @@ end
 local thumbstick_movement = Vector2.zero
 local mouse_movement = Vector2.zero
 local touch_movement = Vector2.zero
-local touches: {[InputObject]: boolean?} = {}
+local touches: { [InputObject]: boolean? } = {}
 local dynamic_thumbstick_input: InputObject?
 
 local function on_thumbstick_movement(_, _, input: InputObject)
@@ -240,10 +235,9 @@ local function get_rotation(dt: number): Vector2
 		inversion_vector *= Vector2.new(1, -1)
 	end
 
-	local result =
-		mouse_movement * ROTATION_SPEED_MOUSE +
-		thumbstick_movement * UserGameSettings.GamepadCameraSensitivity * ROTATION_SPEED_GAMEPAD +
-		adjust_touch_pinch_sensitivity(touch_movement) * ROTATION_SPEED_TOUCH
+	local result = mouse_movement * ROTATION_SPEED_MOUSE
+		+ thumbstick_movement * UserGameSettings.GamepadCameraSensitivity * ROTATION_SPEED_GAMEPAD
+		+ adjust_touch_pinch_sensitivity(touch_movement) * ROTATION_SPEED_TOUCH
 
 	return result * inversion_vector
 end
@@ -253,10 +247,7 @@ local function get_total_transparency(part: BasePart): number
 end
 
 local function can_occlude(part: BasePart): boolean
-	return
-		get_total_transparency(part) < 0.25 and
-		part.CanCollide and
-		not part:IsA("TrussPart")
+	return get_total_transparency(part) < 0.25 and part.CanCollide and not part:IsA("TrussPart")
 end
 
 local function get_collision_point(origin: Vector3, dir: Vector3): Vector3
@@ -338,6 +329,7 @@ RunService:BindToRenderStep("libre_duel_camera", Enum.RenderPriority.Camera.Valu
 
 	if camera_perspective ~= "first" then
 		local pos = get_collision_point(position, cframe.LookVector * -8)
+		-- not sure what this code does? but it was left in the original camera code, so ig it's worth keeping
 		if camera_perspective == "back" then
 			cframe += cframe.LookVector * -math.min((cframe.Position - pos).Magnitude - 0.3, 8)
 		else

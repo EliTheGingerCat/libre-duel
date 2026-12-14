@@ -4,25 +4,26 @@
 	directly instantiated.
 --]]
 
-
---[[ Utils ]]--
+--[[ Utils ]]
+--
 local CommonUtils = script.Parent.Parent:WaitForChild("CommonUtils")
 local ConnectionUtil = require(CommonUtils:WaitForChild("ConnectionUtil"))
 
---[[ The Module ]]--
+--[[ The Module ]]
+--
 export type BaseCharacterControllerType = {
 	new: () -> BaseCharacterControllerType,
 	GetMoveVector: (BaseCharacterControllerType) -> Vector3,
 	IsMoveVectorCameraRelative: (BaseCharacterControllerType) -> boolean,
 	GetIsJumping: (BaseCharacterControllerType) -> boolean,
 	Enable: (BaseCharacterControllerType, enable: boolean) -> boolean,
-	
+
 	-------------------- Private ----------------------------
 	enabled: boolean,
 	moveVector: Vector3,
 	moveVectorIsCameraRelative: boolean,
 	isJumping: boolean,
-	_connectionUtil: any -- ConnectionUtil.ConnectionUtilType
+	_connectionUtil: any, -- ConnectionUtil.ConnectionUtilType
 }
 
 local ZERO_VECTOR3: Vector3 = Vector3.new()

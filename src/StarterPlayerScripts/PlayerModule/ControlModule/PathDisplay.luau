@@ -63,7 +63,8 @@ local function renderPoint(point: Vector3, isLast): ImageHandleAdornment?
 
 	local pointInstance = retrieveFromPool()
 	if FFlagUserRaycastUpdateAPI then
-		raycastParams.FilterDescendantsInstances = { (Players.LocalPlayer :: Player).Character :: Model, workspace.CurrentCamera :: Camera }
+		raycastParams.FilterDescendantsInstances =
+			{ (Players.LocalPlayer :: Player).Character :: Model, workspace.CurrentCamera :: Camera }
 		local raycastResult = workspace:Raycast(point + Vector3.new(0, 2, 0), Vector3.new(0, -8, 0), raycastParams)
 		if not raycastResult then
 			return nil
@@ -73,14 +74,16 @@ local function renderPoint(point: Vector3, isLast): ImageHandleAdornment?
 		pointInstance.Parent = pointModel
 	else
 		local rayDown = Ray.new(point + Vector3.new(0, 2, 0), Vector3.new(0, -8, 0))
-		local hitPart, hitPoint, hitNormal = workspace:FindPartOnRayWithIgnoreList(rayDown, { (Players.LocalPlayer :: Player).Character :: Model, workspace.CurrentCamera :: Camera })
+		local hitPart, hitPoint, hitNormal = workspace:FindPartOnRayWithIgnoreList(
+			rayDown,
+			{ (Players.LocalPlayer :: Player).Character :: Model, workspace.CurrentCamera :: Camera }
+		)
 		if not hitPart then
 			return nil
 		end
 
 		local pointCFrame = CFrame.new(hitPoint, hitPoint + hitNormal)
 
-		
 		pointInstance.CFrame = pointCFrame
 		pointInstance.Parent = pointModel
 	end
@@ -89,7 +92,7 @@ local function renderPoint(point: Vector3, isLast): ImageHandleAdornment?
 end
 
 function PathDisplay.setCurrentPoints(points)
-	if typeof(points) == 'table' then
+	if typeof(points) == "table" then
 		currentPoints = points
 	else
 		currentPoints = {}
@@ -127,7 +130,6 @@ function PathDisplay.renderPath()
 		if currentIdx < 2 then
 			break
 		else
-
 			local toNextPoint = nextPoint - currentPoint
 			local distToNextPoint = toNextPoint.magnitude
 

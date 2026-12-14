@@ -5,7 +5,7 @@ const registry = require(ReplicatedStorage.shared.entity.registry)
 
 const read_player_data = require(ServerScriptService.player_data.read_player_data)
 
-const function get_player_badges(player: registry.entity): {badge_defs.badge_id}
+const function get_player_badges(player: registry.entity): { badge_defs.badge_id }
 	if type(player) == "string" then
 		return {}
 	end

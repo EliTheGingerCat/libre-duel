@@ -39,7 +39,7 @@ const function on_character_added(character: Model, entity: registry.entity): ()
 				name = if player then player.DisplayName else registry.get_name(entity),
 				colour = if team then team.TeamColor.Color else Color3.fromRGB(255, 255, 255),
 				extra_text = `♥ {math.round(humanoid.Health)}`,
-				badges = if player then get_player_badges(player) else {}
+				badges = if player then get_player_badges(player) else {},
 			}),
 			root_part
 		))

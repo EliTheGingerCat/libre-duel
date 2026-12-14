@@ -14,12 +14,15 @@ type ConnectionUtilClass = {
 	disconnectAll: (self: ConnectionUtil) -> (),
 }
 
-export type ConnectionUtil = typeof(setmetatable({} :: {
-	-- Mapping from a unique key to a disconnect function
-	_connections: {[string]: () -> ()},
-}, {} :: ConnectionUtilClass))
+export type ConnectionUtil = typeof(setmetatable(
+	{} :: {
+		-- Mapping from a unique key to a disconnect function
+		_connections: { [string]: () -> () },
+	},
+	{} :: ConnectionUtilClass
+))
 
-local ConnectionUtil: ConnectionUtilClass = {} :: ConnectionUtilClass;
+local ConnectionUtil: ConnectionUtilClass = {} :: ConnectionUtilClass
 ConnectionUtil.__index = ConnectionUtil
 
 function ConnectionUtil.new()
@@ -35,7 +38,9 @@ function ConnectionUtil:trackConnection(key, connection)
 		self._connections[key]() -- Disconnect existing connection
 	end
 	-- store the disconnect function
-	self._connections[key] = function() connection:Disconnect() end
+	self._connections[key] = function()
+		connection:Disconnect()
+	end
 end
 
 function ConnectionUtil:trackBoundFunction(key, disconnectionFunc)

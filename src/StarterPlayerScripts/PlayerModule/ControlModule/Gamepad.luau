@@ -13,12 +13,14 @@ local CommonUtils = script.Parent.Parent:WaitForChild("CommonUtils")
 local FlagUtil = require(CommonUtils:WaitForChild("FlagUtil"))
 local FFlagUserPlayerScriptsSupportTVRemoteKeycodes = FlagUtil.getUserFlag("UserPlayerScriptsSupportTVRemoteKeycodes")
 
---[[ Constants ]]--
-local ZERO_VECTOR3 = Vector3.new(0,0,0)
+--[[ Constants ]]
+--
+local ZERO_VECTOR3 = Vector3.new(0, 0, 0)
 local NONE = Enum.UserInputType.None
 local thumbstickDeadzone = 0.2
 
---[[ The Module ]]--
+--[[ The Module ]]
+--
 local BaseCharacterController = require(script.Parent:WaitForChild("BaseCharacterController"))
 local Gamepad = setmetatable({}, BaseCharacterController)
 Gamepad.__index = Gamepad
@@ -34,7 +36,7 @@ function Gamepad.new(CONTROL_ACTION_PRIORITY)
 	self.rightValue = 0
 	self.thumbstickVector = ZERO_VECTOR3
 
-	self.activeGamepad = NONE	-- Enum.UserInputType.Gamepad1, 2, 3...
+	self.activeGamepad = NONE -- Enum.UserInputType.Gamepad1, 2, 3...
 	self.gamepadConnectedConn = nil
 	self.gamepadDisconnectedConn = nil
 	return self
@@ -93,7 +95,6 @@ function Gamepad:UpdateMovement()
 end
 
 function Gamepad:BindContextActions()
-
 	if self.activeGamepad == NONE then
 		-- There must be an active gamepad to set up bindings
 		return false
@@ -105,7 +106,6 @@ function Gamepad:BindContextActions()
 	end
 
 	local handleThumbstickInput = function(actionName, inputState, inputObject)
-
 		if inputState == Enum.UserInputState.Cancel then
 			if FFlagUserPlayerScriptsSupportTVRemoteKeycodes then
 				self.thumbstickVector = ZERO_VECTOR3
@@ -119,7 +119,9 @@ function Gamepad:BindContextActions()
 		if self.activeGamepad ~= inputObject.UserInputType then
 			return Enum.ContextActionResult.Pass
 		end
-		if inputObject.KeyCode ~= Enum.KeyCode.Thumbstick1 then return end
+		if inputObject.KeyCode ~= Enum.KeyCode.Thumbstick1 then
+			return
+		end
 
 		if FFlagUserPlayerScriptsSupportTVRemoteKeycodes then
 			if inputObject.Position.magnitude > thumbstickDeadzone then
@@ -163,16 +165,38 @@ function Gamepad:BindContextActions()
 
 	ContextActionService:BindActivate(self.activeGamepad, Enum.KeyCode.ButtonR2)
 	if FFlagUserPlayerScriptsSupportTVRemoteKeycodes then
-		ContextActionService:BindActionAtPriority("jumpAction", handleJumpAction, false,
-			self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonCenter)
-		ContextActionService:BindActionAtPriority("moveDirectionalButton", handleDirectionalButtonInput, false,
-			self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonUp, Enum.KeyCode.ButtonDown)
+		ContextActionService:BindActionAtPriority(
+			"jumpAction",
+			handleJumpAction,
+			false,
+			self.CONTROL_ACTION_PRIORITY,
+			Enum.KeyCode.ButtonA,
+			Enum.KeyCode.ButtonCenter
+		)
+		ContextActionService:BindActionAtPriority(
+			"moveDirectionalButton",
+			handleDirectionalButtonInput,
+			false,
+			self.CONTROL_ACTION_PRIORITY,
+			Enum.KeyCode.ButtonUp,
+			Enum.KeyCode.ButtonDown
+		)
 	else
-		ContextActionService:BindActionAtPriority("jumpAction", handleJumpAction, false,
-			self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonA)
+		ContextActionService:BindActionAtPriority(
+			"jumpAction",
+			handleJumpAction,
+			false,
+			self.CONTROL_ACTION_PRIORITY,
+			Enum.KeyCode.ButtonA
+		)
 	end
-	ContextActionService:BindActionAtPriority("moveThumbstick", handleThumbstickInput, false,
-		self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Thumbstick1)
+	ContextActionService:BindActionAtPriority(
+		"moveThumbstick",
+		handleThumbstickInput,
+		false,
+		self.CONTROL_ACTION_PRIORITY,
+		Enum.KeyCode.Thumbstick1
+	)
 
 	return true
 end

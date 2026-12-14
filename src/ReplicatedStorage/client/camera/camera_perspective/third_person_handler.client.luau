@@ -10,7 +10,12 @@ const function on_input_began(input: InputObject, game_processed: boolean): ()
 		return
 	end
 
-	if not (input.KeyCode == KEYBINDS.change_camera_perspective or input.KeyCode == GAMEPAD_KEYBINDS.change_camera_perspective) then
+	if
+		not (
+			input.KeyCode == KEYBINDS.change_camera_perspective
+			or input.KeyCode == GAMEPAD_KEYBINDS.change_camera_perspective
+		)
+	then
 		return
 	end
 

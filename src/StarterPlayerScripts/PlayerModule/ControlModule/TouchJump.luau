@@ -24,7 +24,8 @@ end
 local TOUCH_CONTROL_SHEET = "rbxasset://textures/ui/Input/TouchControlsSheetV2.png"
 local JUMP_BUTTON_IMAGES = {
 	"rbxasset://textures/ui/Input/JumpButtonRegular.png",
-	"rbxasset://textures/ui/Input/JumpButtonPressed.png"}
+	"rbxasset://textures/ui/Input/JumpButtonPressed.png",
+}
 local CONNECTIONS = {
 	HUMANOID_STATE_ENABLED_CHANGED = "HUMANOID_STATE_ENABLED_CHANGED",
 	HUMANOID_JUMP_POWER = "HUMANOID_JUMP_POWER",
@@ -45,15 +46,18 @@ type TouchJumpClass = {
 	_setupConfigurations: (self: TouchJump) -> (),
 }
 
-export type TouchJump = typeof(setmetatable({} :: {
-	-- holds any connections this module makes
-	_connectionUtil: any, -- ConnectionUtil.ConnectionUtil,
-	-- true if the jump is active including checks like humanoid state and if the module is active
-	_active: boolean
-}, {} :: TouchJumpClass))
+export type TouchJump = typeof(setmetatable(
+	{} :: {
+		-- holds any connections this module makes
+		_connectionUtil: any, -- ConnectionUtil.ConnectionUtil,
+		-- true if the jump is active including checks like humanoid state and if the module is active
+		_active: boolean,
+	},
+	{} :: TouchJumpClass
+))
 
-
---[[ The Module ]]--
+--[[ The Module ]]
+--
 local BaseCharacterController = require(script.Parent:WaitForChild("BaseCharacterController"))
 local TouchJump = setmetatable({}, BaseCharacterController)
 TouchJump.__index = TouchJump
@@ -86,7 +90,7 @@ end
 
 -- If called multiple times with the same enabled state, this function becomes a no-op
 -- so that valid changes to jumping don't trigger a reset. Changes to state such as
--- humanoid death should explicitly call _reset() to reset the jump state. 
+-- humanoid death should explicitly call _reset() to reset the jump state.
 function TouchJump:EnableButton(enable)
 	if enable == self._active then
 		return
@@ -130,8 +134,13 @@ function TouchJump:EnableButton(enable)
 end
 
 function TouchJump:UpdateEnabled()
-	local humanoid = CharacterUtil.getChild("Humanoid", "Humanoid") 
-	if humanoid and self.externallyEnabled and ((humanoid.UseJumpPower and humanoid.JumpPower > 0) or (not humanoid.UseJumpPower and humanoid.JumpHeight > 0)) and humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping) then
+	local humanoid = CharacterUtil.getChild("Humanoid", "Humanoid")
+	if
+		humanoid
+		and self.externallyEnabled
+		and ((humanoid.UseJumpPower and humanoid.JumpPower > 0) or (not humanoid.UseJumpPower and humanoid.JumpHeight > 0))
+		and humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping)
+	then
 		self:EnableButton(true)
 	else
 		self:EnableButton(false)
@@ -152,7 +161,7 @@ function TouchJump:_setupConfigurations()
 			humanoid:GetPropertyChangedSignal("JumpPower"):Connect(update)
 		)
 		self._connectionUtil:trackConnection(
-			CONNECTIONS.HUMANOID_JUMP_HEIGHT, 
+			CONNECTIONS.HUMANOID_JUMP_HEIGHT,
 			humanoid:GetPropertyChangedSignal("JumpHeight"):Connect(update)
 		)
 		self._connectionUtil:trackConnection(
@@ -174,7 +183,9 @@ function TouchJump:Enable(enable, parentFrame)
 		self.parentUIFrame = parentFrame
 	end
 
-	if self.externallyEnabled == enable then return end
+	if self.externallyEnabled == enable then
+		return
+	end
 	self.externallyEnabled = enable
 
 	self:UpdateEnabled()
@@ -201,26 +212,26 @@ function TouchJump:Create()
 		self.absoluteSizeChangedConn = nil
 	end
 
-	if FFlagUserAllowAbilityControls then		
+	if FFlagUserAllowAbilityControls then
 		if self.avatarAbilitiesEnabledChangedConn then
 			self.avatarAbilitiesEnabledChangedConn:Disconnect()
 			self.avatarAbilitiesEnabledChangedConn = nil
 		end
 	end
-	
+
 	self.jumpButton = Instance.new("ImageButton")
 	self.jumpButton.Name = "JumpButton"
 	self.jumpButton.Visible = false
 	self.jumpButton.BackgroundTransparency = 1
 
-	if FFlagUserAllowAbilityControls and AvatarAbilitiesInterface.isEnabled() then		
+	if FFlagUserAllowAbilityControls and AvatarAbilitiesInterface.isEnabled() then
 		self.jumpButton.Image = JUMP_BUTTON_IMAGES[1]
 	else
 		self.jumpButton.Image = TOUCH_CONTROL_SHEET
 		self.jumpButton.ImageRectOffset = Vector2.new(1, 146)
 		self.jumpButton.ImageRectSize = Vector2.new(144, 144)
 	end
-	
+
 	local function ResizeJumpButton()
 		local minAxis = math.min(self.parentUIFrame.AbsoluteSize.x, self.parentUIFrame.AbsoluteSize.y)
 		local isSmallScreen = minAxis <= 500
@@ -247,23 +258,28 @@ function TouchJump:Create()
 				self.jumpButton.ImageRectSize = Vector2.new(144, 144)
 			end
 			self.jumpButton.Size = UDim2.new(0, jumpButtonSize, 0, jumpButtonSize)
-			self.jumpButton.Position = isSmallScreen and UDim2.new(1, -(jumpButtonSize*1.5-10), 1, -jumpButtonSize - 20) or
-				UDim2.new(1, -(jumpButtonSize*1.5-10), 1, -jumpButtonSize * 1.75)
+			self.jumpButton.Position = isSmallScreen
+					and UDim2.new(1, -(jumpButtonSize * 1.5 - 10), 1, -jumpButtonSize - 20)
+				or UDim2.new(1, -(jumpButtonSize * 1.5 - 10), 1, -jumpButtonSize * 1.75)
 		end
 	end
 
 	ResizeJumpButton()
 	self.absoluteSizeChangedConn = self.parentUIFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(ResizeJumpButton)
 	if FFlagUserAllowAbilityControls then
-		self.avatarAbilitiesEnabledChangedConn = AvatarAbilitiesInterface.GetEnabledChangedSignal():Connect(ResizeJumpButton)
+		self.avatarAbilitiesEnabledChangedConn = AvatarAbilitiesInterface.GetEnabledChangedSignal()
+			:Connect(ResizeJumpButton)
 	end
 
 	self.touchObject = nil
 	self.jumpButton.InputBegan:connect(function(inputObject)
 		--A touch that starts elsewhere on the screen will be sent to a frame's InputBegan event
 		--if it moves over the frame. So we check that this is actually a new touch (inputObject.UserInputState ~= Enum.UserInputState.Begin)
-		if self.touchObject or inputObject.UserInputType ~= Enum.UserInputType.Touch
-			or inputObject.UserInputState ~= Enum.UserInputState.Begin then
+		if
+			self.touchObject
+			or inputObject.UserInputType ~= Enum.UserInputType.Touch
+			or inputObject.UserInputState ~= Enum.UserInputState.Begin
+		then
 			return
 		end
 

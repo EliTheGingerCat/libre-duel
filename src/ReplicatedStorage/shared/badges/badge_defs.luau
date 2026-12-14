@@ -1,6 +1,6 @@
 -- Ordered based on importance (subjective)
-export type badge_id 	= "owner" | "administrator" | "moderator" | "contributor" | "verified"
-export type badge_name 	= "Owner" | "Administrator" | "Moderator" | "Contributor" | "Verified"
+export type badge_id = "owner" | "administrator" | "moderator" | "contributor" | "verified"
+export type badge_name = "Owner" | "Administrator" | "Moderator" | "Contributor" | "Verified"
 
 export type badge = {
 	badge_id: badge_id,
@@ -8,7 +8,7 @@ export type badge = {
 	image_id: number,
 }
 
-const badges: {badge} = {
+const badges: { badge } = {
 	{
 		badge_id = "owner",
 		name = "Owner",

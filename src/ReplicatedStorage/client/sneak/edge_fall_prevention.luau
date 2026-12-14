@@ -179,7 +179,6 @@ const function get_safe_direction(vec: Vector3): Vector3
 end
 
 const function move_with_edge_check(self: any, vec: Vector3, face: boolean): ()
-	print(if camera_perspective_util.get() ~= "front" then vec else -vec)
 	old_move_function(self, get_safe_direction(if camera_perspective_util.get() ~= "front" then vec else -vec), face)
 end
 

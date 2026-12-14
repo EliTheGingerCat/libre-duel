@@ -4,6 +4,6 @@ const zap_server_network = require(ServerScriptService.network.zap_server_networ
 
 -- This is an anonymous function but it does not matter since I just wanted to type cast an existing func.
 zap_server_network.get_player_badges.set_callback(function(_caller, target)
-	const res = get_player_badges(target) :: {any}
+	const res = get_player_badges(target) :: { any }
 	return res
 end)

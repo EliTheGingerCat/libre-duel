@@ -18,6 +18,7 @@ const KEYBINDS = {
 		[9] = Enum.KeyCode.Nine,
 	},
 	tablist = Enum.KeyCode.Tab,
+	toggle_mouse_lock = Enum.KeyCode.LeftControl,
 	tool_switch = Enum.KeyCode.E,
 	tool_attack = Enum.UserInputType.MouseButton1,
 	tool_use = Enum.UserInputType.MouseButton2,

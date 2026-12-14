@@ -3,7 +3,7 @@ const signal = require(ReplicatedStorage.Packages.signal)
 local camera_perspective_util = {}
 
 export type camera_perspective = "first" | "back" | "front"
-const PERSPECTIVES: {camera_perspective} = {"first", "back", "front"}
+const PERSPECTIVES: { camera_perspective } = { "first", "back", "front" }
 
 local current_perspective: camera_perspective = "first"
 
@@ -24,7 +24,7 @@ function camera_perspective_util.cycle(): camera_perspective
 	current_perspective_index += 1
 
 	-- https://devforum.roblox.com/t/wrapping-index-in-an-array/1476197/4
-	current_perspective_index = (current_perspective_index-1)%#PERSPECTIVES+1
+	current_perspective_index = (current_perspective_index - 1) % #PERSPECTIVES + 1
 
 	const new_perspective: camera_perspective = PERSPECTIVES[current_perspective_index]
 	current_perspective = new_perspective
@@ -33,6 +33,5 @@ function camera_perspective_util.cycle(): camera_perspective
 
 	return new_perspective
 end
-
 
 return table.freeze(camera_perspective_util)
