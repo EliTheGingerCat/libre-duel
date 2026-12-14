@@ -1,4 +1,5 @@
 const KEYBINDS = {
+	change_camera_perspective = Enum.KeyCode.R,
 	components_showcase = Enum.KeyCode.C,
 	debug_local = Enum.KeyCode.P,
 	debug_server = Enum.KeyCode.M,
@@ -17,6 +18,7 @@ const KEYBINDS = {
 		[9] = Enum.KeyCode.Nine,
 	},
 	tablist = Enum.KeyCode.Tab,
+	toggle_mouse_lock = Enum.KeyCode.LeftControl,
 	tool_switch = Enum.KeyCode.E,
 	tool_attack = Enum.UserInputType.MouseButton1,
 	tool_use = Enum.UserInputType.MouseButton2,

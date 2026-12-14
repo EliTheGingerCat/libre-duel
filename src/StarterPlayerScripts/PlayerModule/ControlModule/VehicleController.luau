@@ -10,15 +10,15 @@
 --]]
 local ContextActionService = game:GetService("ContextActionService")
 
---[[ Constants ]]--
+--[[ Constants ]]
+--
 -- Set this to true if you want to instead use the triggers for the throttle
 local useTriggersForThrottle = true
 -- Also set this to true if you want the thumbstick to not affect throttle, only triggers when a gamepad is conected
 local onlyTriggersForThrottle = false
-local ZERO_VECTOR3 = Vector3.new(0,0,0)
+local ZERO_VECTOR3 = Vector3.new(0, 0, 0)
 
 local AUTO_PILOT_DEFAULT_MAX_STEERING_ANGLE = 35
-
 
 -- Note that VehicleController does not derive from BaseCharacterController, it is a special case
 local VehicleController = {}
@@ -50,23 +50,23 @@ end
 
 function VehicleController:BindContextActions()
 	if useTriggersForThrottle then
-		ContextActionService:BindActionAtPriority("throttleAccel", (function(actionName, inputState, inputObject)
+		ContextActionService:BindActionAtPriority("throttleAccel", function(actionName, inputState, inputObject)
 			self:OnThrottleAccel(actionName, inputState, inputObject)
 			return Enum.ContextActionResult.Pass
-		end), false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonR2)
-		ContextActionService:BindActionAtPriority("throttleDeccel", (function(actionName, inputState, inputObject)
+		end, false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonR2)
+		ContextActionService:BindActionAtPriority("throttleDeccel", function(actionName, inputState, inputObject)
 			self:OnThrottleDeccel(actionName, inputState, inputObject)
 			return Enum.ContextActionResult.Pass
-		end), false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonL2)
+		end, false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonL2)
 	end
-	ContextActionService:BindActionAtPriority("arrowSteerRight", (function(actionName, inputState, inputObject)
+	ContextActionService:BindActionAtPriority("arrowSteerRight", function(actionName, inputState, inputObject)
 		self:OnSteerRight(actionName, inputState, inputObject)
 		return Enum.ContextActionResult.Pass
-	end), false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Right)
-	ContextActionService:BindActionAtPriority("arrowSteerLeft", (function(actionName, inputState, inputObject)
+	end, false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Right)
+	ContextActionService:BindActionAtPriority("arrowSteerLeft", function(actionName, inputState, inputObject)
 		self:OnSteerLeft(actionName, inputState, inputObject)
 		return Enum.ContextActionResult.Pass
-	end), false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Left)
+	end, false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Left)
 end
 
 function VehicleController:Enable(enable: boolean, vehicleSeat: VehicleSeat)

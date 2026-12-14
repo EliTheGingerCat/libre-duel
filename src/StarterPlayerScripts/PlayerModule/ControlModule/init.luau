@@ -16,12 +16,14 @@
 		7/14/2025 - Use PreferredInput instead of LastInputType for enabling/disabling virtual thumbstick
 		7/24/2025 - Use PreferredInput instead of TouchEnabled for setting movement modes, camera modes, and shift lock
 
-]]--
+]]
+--
 
 local ControlModule = {}
 ControlModule.__index = ControlModule
 
---[[ Roblox Services ]]--
+--[[ Roblox Services ]]
+--
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -37,7 +39,8 @@ local Keyboard = require(script:WaitForChild("Keyboard"))
 local Gamepad = require(script:WaitForChild("Gamepad"))
 local DynamicThumbstick = require(script:WaitForChild("DynamicThumbstick"))
 
-local FFlagUserDynamicThumbstickSafeAreaUpdate do
+local FFlagUserDynamicThumbstickSafeAreaUpdate
+do
 	local success, result = pcall(function()
 		return UserSettings():IsUserFeatureEnabled("UserDynamicThumbstickSafeAreaUpdate")
 	end)
@@ -55,10 +58,10 @@ local VehicleController = require(script:WaitForChild("VehicleController"))
 
 local FFlagUserPlayerScriptsSupportMicroGamepad
 do
-    local success, result = pcall(function()
-        return UserSettings():IsUserFeatureEnabled("UserPlayerScriptsSupportMicroGamepad")
-    end)
-    FFlagUserPlayerScriptsSupportMicroGamepad = success and result
+	local success, result = pcall(function()
+		return UserSettings():IsUserFeatureEnabled("UserPlayerScriptsSupportMicroGamepad")
+	end)
+	FFlagUserPlayerScriptsSupportMicroGamepad = success and result
 end
 
 local CONTROL_ACTION_PRIORITY = Enum.ContextActionPriority.Medium.Value
@@ -90,13 +93,13 @@ local movementEnumToModuleMap = {
 }
 
 function ControlModule.new()
-	local self = setmetatable({},ControlModule)
+	local self = setmetatable({}, ControlModule)
 
 	-- The Modules above are used to construct controller instances as-needed, and this
 	-- table is a map from Module to the instance created from it
 	self.controllers = {}
 
-	self.activeControlModule = nil	-- Used to prevent unnecessarily expensive checks on each input event
+	self.activeControlModule = nil -- Used to prevent unnecessarily expensive checks on each input event
 	self.activeController = nil
 	self.touchJumpController = nil
 	self.moveFunction = Players.LocalPlayer.Move
@@ -110,12 +113,16 @@ function ControlModule.new()
 	self.touchControlFrame = nil
 	self.currentTorsoAngle = 0
 
-	self.inputMoveVector = Vector3.new(0,0,0)
+	self.inputMoveVector = Vector3.new(0, 0, 0)
 
 	self.vehicleController = VehicleController.new(CONTROL_ACTION_PRIORITY)
 
-	Players.LocalPlayer.CharacterAdded:Connect(function(char) self:OnCharacterAdded(char) end)
-	Players.LocalPlayer.CharacterRemoving:Connect(function(char) self:OnCharacterRemoving(char) end)
+	Players.LocalPlayer.CharacterAdded:Connect(function(char)
+		self:OnCharacterAdded(char)
+	end)
+	Players.LocalPlayer.CharacterRemoving:Connect(function(char)
+		self:OnCharacterRemoving(char)
+	end)
 	if Players.LocalPlayer.Character then
 		self:OnCharacterAdded(Players.LocalPlayer.Character)
 	end
@@ -138,7 +145,8 @@ function ControlModule.new()
 		self:UpdateMovementMode()
 	end)
 
-	--[[ Touch Device UI ]]--
+	--[[ Touch Device UI ]]
+	--
 	self.playerGui = nil
 	self.touchGui = nil
 	self.playerGuiAddedConn = nil
@@ -176,30 +184,32 @@ function ControlModule:GetMoveVector(): Vector3
 	if self.activeController then
 		return self.activeController:GetMoveVector()
 	end
-	return Vector3.new(0,0,0)
+	return Vector3.new(0, 0, 0)
 end
 
 local function NormalizeAngle(angle): number
-	angle = (angle + math.pi*4) % (math.pi*2)
+	angle = (angle + math.pi * 4) % (math.pi * 2)
 	if angle > math.pi then
-		angle = angle - math.pi*2
+		angle = angle - math.pi * 2
 	end
 	return angle
 end
 
 local function AverageAngle(angleA, angleB): number
 	local difference = NormalizeAngle(angleB - angleA)
-	return NormalizeAngle(angleA + difference/2)
+	return NormalizeAngle(angleA + difference / 2)
 end
 
 function ControlModule:GetEstimatedVRTorsoFrame(): CFrame
 	local headFrame = VRService:GetUserCFrame(Enum.UserCFrame.Head)
 	local _, headAngle, _ = headFrame:ToEulerAnglesYXZ()
 	headAngle = -headAngle
-	if not VRService:GetUserCFrameEnabled(Enum.UserCFrame.RightHand) or 
-		not VRService:GetUserCFrameEnabled(Enum.UserCFrame.LeftHand) then
-		self.currentTorsoAngle = headAngle;
-	else	
+	if
+		not VRService:GetUserCFrameEnabled(Enum.UserCFrame.RightHand)
+		or not VRService:GetUserCFrameEnabled(Enum.UserCFrame.LeftHand)
+	then
+		self.currentTorsoAngle = headAngle
+	else
 		local leftHandPos = VRService:GetUserCFrame(Enum.UserCFrame.LeftHand)
 		local rightHandPos = VRService:GetUserCFrame(Enum.UserCFrame.RightHand)
 
@@ -212,14 +222,13 @@ function ControlModule:GetEstimatedVRTorsoFrame(): CFrame
 		local headAngleRelativeToCurrentAngle = NormalizeAngle(headAngle - self.currentTorsoAngle)
 		local averageHandAngleRelativeToCurrentAngle = NormalizeAngle(averageHandAngle - self.currentTorsoAngle)
 
-		local averageHandAngleValid =
-			averageHandAngleRelativeToCurrentAngle > -math.pi/2 and
-			averageHandAngleRelativeToCurrentAngle < math.pi/2
-		
+		local averageHandAngleValid = averageHandAngleRelativeToCurrentAngle > -math.pi / 2
+			and averageHandAngleRelativeToCurrentAngle < math.pi / 2
+
 		if not averageHandAngleValid then
 			averageHandAngleRelativeToCurrentAngle = headAngleRelativeToCurrentAngle
 		end
-		
+
 		local minimumValidAngle = math.min(averageHandAngleRelativeToCurrentAngle, headAngleRelativeToCurrentAngle)
 		local maximumValidAngle = math.max(averageHandAngleRelativeToCurrentAngle, headAngleRelativeToCurrentAngle)
 
@@ -245,17 +254,19 @@ function ControlModule:UpdateActiveControlModuleEnabled()
 	-- helpers for disable/enable
 	local disable = function()
 		self.activeController:Enable(false)
-		if self.touchJumpController then 
+		if self.touchJumpController then
 			self.touchJumpController:Enable(false)
 		end
 
 		if self.moveFunction then
-			self.moveFunction(Players.LocalPlayer, Vector3.new(0,0,0), true)
+			self.moveFunction(Players.LocalPlayer, Vector3.new(0, 0, 0), true)
 		end
 	end
 
 	local enable = function()
-		if self.touchControlFrame and (UserInputService.PreferredInput == Enum.PreferredInput.Touch)
+		if
+			self.touchControlFrame
+			and (UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 			and (
 				self.activeControlModule == ClickToMove
 				or self.activeControlModule == TouchThumbstick
@@ -301,9 +312,15 @@ function ControlModule:UpdateActiveControlModuleEnabled()
 
 	-- GuiService.TouchControlsEnabled == false and the active controller is a touch controller,
 	-- disable controls
-	if not GuiService.TouchControlsEnabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch and
-		(self.activeControlModule == ClickToMove or self.activeControlModule == TouchThumbstick or
-			self.activeControlModule == DynamicThumbstick) then
+	if
+		not GuiService.TouchControlsEnabled
+		and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		and (
+			self.activeControlModule == ClickToMove
+			or self.activeControlModule == TouchThumbstick
+			or self.activeControlModule == DynamicThumbstick
+		)
+	then
 		disable()
 		return
 	end
@@ -316,7 +333,9 @@ function ControlModule:Enable(enable: boolean?)
 	if enable == nil then
 		enable = true
 	end
-	if self.controlsEnabled == enable then return end
+	if self.controlsEnabled == enable then
+		return
+	end
 	self.controlsEnabled = enable
 
 	if not self.activeController then
@@ -330,7 +349,6 @@ end
 function ControlModule:Disable()
 	self:Enable(false)
 end
-
 
 -- Returns module (possibly nil) and success code to differentiate returning nil due to error vs Scriptable
 function ControlModule:SelectComputerMovementModule(): ({}?, boolean)
@@ -354,7 +372,10 @@ function ControlModule:SelectComputerMovementModule(): ({}?, boolean)
 			computerModule = Keyboard
 		end
 
-		if UserGameSettings.ComputerMovementMode == Enum.ComputerMovementMode.ClickToMove and computerModule == Keyboard then
+		if
+			UserGameSettings.ComputerMovementMode == Enum.ComputerMovementMode.ClickToMove
+			and computerModule == Keyboard
+		then
 			-- User has ClickToMove set in Settings, prefer ClickToMove controller when using keyboard and mouse
 			computerModule = ClickToMove
 		end
@@ -402,7 +423,7 @@ local function getGamepadRightThumbstickPosition(): Vector3
 			return input.Position
 		end
 	end
-	return Vector3.new(0,0,0)
+	return Vector3.new(0, 0, 0)
 end
 
 function ControlModule:calculateRawMoveVector(humanoid: Humanoid, cameraRelativeMoveVector: Vector3): Vector3
@@ -414,9 +435,9 @@ function ControlModule:calculateRawMoveVector(humanoid: Humanoid, cameraRelative
 
 	if VRService.VREnabled and humanoid.RootPart then
 		local vrFrame = VRService:GetUserCFrame(Enum.UserCFrame.Head)
-		
+
 		vrFrame = self:GetEstimatedVRTorsoFrame()
-					
+
 		-- movement relative to VR frustum
 		local cameraDelta = camera.Focus.Position - cameraCFrame.Position
 		if cameraDelta.Magnitude < 3 then -- "nearly" first person
@@ -426,7 +447,7 @@ function ControlModule:calculateRawMoveVector(humanoid: Humanoid, cameraRelative
 		end
 	end
 
-	if humanoid:GetState() == Enum.HumanoidStateType.Swimming then	
+	if humanoid:GetState() == Enum.HumanoidStateType.Swimming then
 		if VRService.VREnabled then
 			cameraRelativeMoveVector = Vector3.new(cameraRelativeMoveVector.X, 0, cameraRelativeMoveVector.Z)
 			if cameraRelativeMoveVector.Magnitude < 0.01 then
@@ -454,19 +475,18 @@ function ControlModule:calculateRawMoveVector(humanoid: Humanoid, cameraRelative
 		-- In this case the camera is looking straight up or straight down.
 		-- Use X components from right and up vectors.
 		c = R00
-		s = -R01*math.sign(R12)
+		s = -R01 * math.sign(R12)
 	end
-	local norm = math.sqrt(c*c + s*s)
+	local norm = math.sqrt(c * c + s * s)
 	return Vector3.new(
-		(c*cameraRelativeMoveVector.X + s*cameraRelativeMoveVector.Z)/norm,
+		(c * cameraRelativeMoveVector.X + s * cameraRelativeMoveVector.Z) / norm,
 		0,
-		(c*cameraRelativeMoveVector.Z - s*cameraRelativeMoveVector.X)/norm
+		(c * cameraRelativeMoveVector.Z - s * cameraRelativeMoveVector.X) / norm
 	)
 end
 
 function ControlModule:OnRenderStepped(dt)
 	if self.activeController and self.activeController.enabled and self.humanoid then
-
 		-- Now retrieve info from the controller
 		local moveVector = self.activeController:GetMoveVector()
 		local cameraRelative = self.activeController:IsMoveVectorCameraRelative()
@@ -489,7 +509,8 @@ function ControlModule:OnRenderStepped(dt)
 		-- Are we driving a vehicle ?
 		local vehicleConsumedInput = false
 		if self.vehicleController then
-			moveVector, vehicleConsumedInput = self.vehicleController:Update(moveVector, cameraRelative, self.activeControlModule==Gamepad)
+			moveVector, vehicleConsumedInput =
+				self.vehicleController:Update(moveVector, cameraRelative, self.activeControlModule == Gamepad)
 		end
 
 		-- If not, move the player
@@ -509,7 +530,8 @@ function ControlModule:OnRenderStepped(dt)
 		--end
 
 		-- And make them jump if needed
-		self.humanoid.Jump = self.activeController:GetIsJumping() or (self.touchJumpController and self.touchJumpController:GetIsJumping())
+		self.humanoid.Jump = self.activeController:GetIsJumping()
+			or (self.touchJumpController and self.touchJumpController:GetIsJumping())
 	end
 end
 
@@ -517,20 +539,24 @@ function ControlModule:updateVRMoveVector(moveVector)
 	local curCamera = workspace.CurrentCamera :: Camera
 
 	-- movement relative to VR frustum
-	local cameraDelta = curCamera.Focus.Position - curCamera.CFrame	.Position
+	local cameraDelta = curCamera.Focus.Position - curCamera.CFrame.Position
 	local firstPerson = cameraDelta.Magnitude < FIRST_PERSON_THRESHOLD_DISTANCE and true
-	
-	-- if the player is not moving via input in first person, follow the VRHead
-	if moveVector.Magnitude == 0 and firstPerson and VRService.AvatarGestures and self.humanoid 
-		and not self.humanoid.Sit then
 
+	-- if the player is not moving via input in first person, follow the VRHead
+	if
+		moveVector.Magnitude == 0
+		and firstPerson
+		and VRService.AvatarGestures
+		and self.humanoid
+		and not self.humanoid.Sit
+	then
 		local vrHeadOffset = VRService:GetUserCFrame(Enum.UserCFrame.Head)
 		vrHeadOffset = vrHeadOffset.Rotation + vrHeadOffset.Position * curCamera.HeadScale
 
 		-- get the position in world space and offset at the neck
 		local neck_offset = NECK_OFFSET * self.humanoid.RootPart.Size.Y / 2
 		local vrHeadWorld = curCamera.CFrame * vrHeadOffset * CFrame.new(0, neck_offset, 0)
-		
+
 		local moveOffset = vrHeadWorld.Position - self.humanoid.RootPart.CFrame.Position
 		return Vector3.new(moveOffset.x, 0, moveOffset.z)
 	end
@@ -578,7 +604,9 @@ function ControlModule:OnCharacterRemoving(char)
 end
 
 function ControlModule:UpdateTouchGuiVisibility()
-	local doShow = self.humanoid and GuiService.TouchControlsEnabled and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local doShow = self.humanoid
+		and GuiService.TouchControlsEnabled
+		and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	if doShow and not self.touchGui then
 		-- lazy load the UI
 		self:CreateTouchGuiContainer()
@@ -634,7 +662,8 @@ When any of the following values change, we need to recalculate which movement m
 		TouchControlsEnabled
 		self.playerGui			- the touch gui is attached here
 		self.humanoid			- this affects if the touch gui is enabled
-]]--
+]]
+--
 function ControlModule:UpdateMovementMode()
 	self:UpdateTouchGuiVisibility()
 
@@ -656,7 +685,9 @@ function ControlModule:CreateTouchGuiContainer()
 		return
 	end
 
-	if self.touchGui then self.touchGui:Destroy() end
+	if self.touchGui then
+		self.touchGui:Destroy()
+	end
 
 	-- Container for all touch device guis
 	self.touchGui = Instance.new("ScreenGui")
@@ -665,7 +696,7 @@ function ControlModule:CreateTouchGuiContainer()
 	self.touchGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	if FFlagUserDynamicThumbstickSafeAreaUpdate then
-		self.touchGui.ClipToDeviceSafeArea = false;
+		self.touchGui.ClipToDeviceSafeArea = false
 	end
 
 	self.touchControlFrame = Instance.new("Frame")

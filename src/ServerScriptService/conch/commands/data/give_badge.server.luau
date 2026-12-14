@@ -9,7 +9,7 @@ const write_player_data = require(ServerScriptService.player_data.write_player_d
 
 const function get_arguments()
 	return conch.args.userid("user", "The username or user id to give the badge to"),
-		   conch.args.string("badge_id", "The id of the badge to give")
+		conch.args.string("badge_id", "The id of the badge to give")
 end
 
 const function give_badge(user_id: number, requested_badge_id: string): string

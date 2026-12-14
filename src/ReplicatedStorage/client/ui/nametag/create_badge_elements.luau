@@ -7,14 +7,14 @@ local shadow = require(script.Parent.Parent.components.decoration.shadow)
 
 local create_element = React.createElement
 
-const function create_badge_elements(badges: {badge_defs.badge_id} )
+const function create_badge_elements(badges: { badge_defs.badge_id })
 	const badge_elements: { [string]: {} } = {
-			layout = create_element("UIListLayout", {
-				FillDirection = "Horizontal",
-				SortOrder = "LayoutOrder",
-				VerticalAlignment = "Center",
-			}),
-		}
+		layout = create_element("UIListLayout", {
+			FillDirection = "Horizontal",
+			SortOrder = "LayoutOrder",
+			VerticalAlignment = "Center",
+		}),
+	}
 	for i, badge in badges do
 		const full_badge = get_badge_from_badge_id(badge)
 
@@ -27,7 +27,7 @@ const function create_badge_elements(badges: {badge_defs.badge_id} )
 			BackgroundTransparency = 1,
 			LayoutOrder = i,
 			-- huge width on purpose, the aspect constraint shrinks it down to a square of the container height
-			Size = UDim2.new(0, 9999999, .7, 0),
+			Size = UDim2.new(0, 9999999, 0.7, 0),
 		}, {
 			aspect_ratio = create_element("UIAspectRatioConstraint"),
 			icon = create_element("ImageLabel", {

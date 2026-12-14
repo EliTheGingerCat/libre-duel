@@ -1,6 +1,7 @@
 -- jump, movement and camera are left to the stock ControlModule and CameraModule (A, left stick, right stick)
 -- R3 is taken by the stock camera zoom, Select by gamepad UI navigation and Start by the Roblox menu, so none are used here
 const GAMEPAD_KEYBINDS = {
+	change_camera_perspective = Enum.KeyCode.Thumbstick2Down,
 	inventory = Enum.KeyCode.ButtonY,
 	menu_close = Enum.KeyCode.ButtonB,
 	player_sneak = Enum.KeyCode.ButtonB,

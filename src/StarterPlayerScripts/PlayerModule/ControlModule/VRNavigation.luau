@@ -20,7 +20,8 @@ local FlagUtil = require(CommonUtils:WaitForChild("FlagUtil"))
 local PathDisplay = nil
 local LocalPlayer = Players.LocalPlayer
 
---[[ Constants ]]--
+--[[ Constants ]]
+--
 local RECALCULATE_PATH_THRESHOLD = 4
 local NO_PATH_THRESHOLD = 12
 local MAX_PATHING_DISTANCE = 200
@@ -28,19 +29,21 @@ local POINT_REACHED_THRESHOLD = 1
 local OFFTRACK_TIME_THRESHOLD = 2
 local THUMBSTICK_DEADZONE = 0.22
 
-local ZERO_VECTOR3 = Vector3.new(0,0,0)
-local XZ_VECTOR3 = Vector3.new(1,0,1)
+local ZERO_VECTOR3 = Vector3.new(0, 0, 0)
+local XZ_VECTOR3 = Vector3.new(1, 0, 1)
 local HEIGHT_OFFSET = Vector3.new(0, 100, 0)
 
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
---[[ Flags ]]--
+--[[ Flags ]]
+--
 local FFlagUserRaycastUpdateAPI = FlagUtil.getUserFlag("UserRaycastUpdateAPI2")
 
---[[ Utility Functions ]]--
+--[[ Utility Functions ]]
+--
 local function IsFinite(num: number)
-	return num == num and num ~= 1/0 and num ~= -1/0
+	return num == num and num ~= 1 / 0 and num ~= -1 / 0
 end
 
 local function IsFiniteVector3(vec3)
@@ -58,8 +61,8 @@ coroutine.wrap(function()
 	end
 end)()
 
-
---[[ The Class ]]--
+--[[ The Class ]]
+--
 local BaseCharacterController = require(script.Parent:WaitForChild("BaseCharacterController"))
 local VRNavigation = setmetatable({}, BaseCharacterController)
 VRNavigation.__index = VRNavigation
@@ -110,11 +113,13 @@ function VRNavigation:GetLocalHumanoid()
 end
 
 function VRNavigation:HasBothHandControllers()
-	return VRService:GetUserCFrameEnabled(Enum.UserCFrame.RightHand) and VRService:GetUserCFrameEnabled(Enum.UserCFrame.LeftHand)
+	return VRService:GetUserCFrameEnabled(Enum.UserCFrame.RightHand)
+		and VRService:GetUserCFrameEnabled(Enum.UserCFrame.LeftHand)
 end
 
 function VRNavigation:HasAnyHandControllers()
-	return VRService:GetUserCFrameEnabled(Enum.UserCFrame.RightHand) or VRService:GetUserCFrameEnabled(Enum.UserCFrame.LeftHand)
+	return VRService:GetUserCFrameEnabled(Enum.UserCFrame.RightHand)
+		or VRService:GetUserCFrameEnabled(Enum.UserCFrame.LeftHand)
 end
 
 function VRNavigation:IsMobileVR()
@@ -144,8 +149,6 @@ function VRNavigation:ShouldUseNavigationLaser()
 		return true
 	end
 end
-
-
 
 function VRNavigation:StartFollowingPath(newPath)
 	currentPath = newPath
@@ -271,8 +274,9 @@ function VRNavigation:BindJumpAction(active)
 	if active then
 		if not self.isJumpBound then
 			self.isJumpBound = true
-			ContextActionService:BindActionAtPriority("VRJumpAction", (function() return self:OnJumpAction() end), false,
-				self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonA)
+			ContextActionService:BindActionAtPriority("VRJumpAction", function()
+				return self:OnJumpAction()
+			end, false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.ButtonA)
 		end
 	else
 		if self.isJumpBound then
@@ -283,10 +287,12 @@ function VRNavigation:BindJumpAction(active)
 end
 
 function VRNavigation:ControlCharacterGamepad(actionName, inputState, inputObject)
-	if inputObject.KeyCode ~= Enum.KeyCode.Thumbstick1 then return end
+	if inputObject.KeyCode ~= Enum.KeyCode.Thumbstick1 then
+		return
+	end
 
 	if inputState == Enum.UserInputState.Cancel then
-		self.moveVector =  ZERO_VECTOR3
+		self.moveVector = ZERO_VECTOR3
 		return
 	end
 
@@ -310,7 +316,7 @@ function VRNavigation:ControlCharacterGamepad(actionName, inputState, inputObjec
 			self.moveLatch = true
 		end
 	else
-		self.moveVector =  ZERO_VECTOR3
+		self.moveVector = ZERO_VECTOR3
 
 		if self:ShouldUseNavigationLaser() then
 			self:BindJumpAction(false)
@@ -372,11 +378,16 @@ function VRNavigation:OnHeartbeat(dt)
 			end
 		else
 			if FFlagUserRaycastUpdateAPI then
-				raycastParams.FilterDescendantsInstances = { (Players.LocalPlayer :: Player).Character, workspace.CurrentCamera}
+				raycastParams.FilterDescendantsInstances =
+					{ (Players.LocalPlayer :: Player).Character, workspace.CurrentCamera }
 				local raycastResult = workspace:Raycast(currentPosition - Vector3.yAxis, moveDir * 3, raycastParams)
-			
+
 				if raycastResult then
-					raycastResult = workspace:Raycast(raycastResult.Position + moveDir * 0.5 + HEIGHT_OFFSET, -HEIGHT_OFFSET, raycastParams)
+					raycastResult = workspace:Raycast(
+						raycastResult.Position + moveDir * 0.5 + HEIGHT_OFFSET,
+						-HEIGHT_OFFSET,
+						raycastParams
+					)
 
 					local heightDifference = raycastResult.Position.Y - currentPosition.Y
 					if heightDifference < 6 and heightDifference > -2 then
@@ -386,15 +397,17 @@ function VRNavigation:OnHeartbeat(dt)
 			else
 				local ignoreTable = {
 					(Players.LocalPlayer :: Player).Character,
-					workspace.CurrentCamera
+					workspace.CurrentCamera,
 				}
 				local obstructRay = Ray.new(currentPosition - Vector3.new(0, 1, 0), moveDir * 3)
-				local obstructPart, obstructPoint, obstructNormal = workspace:FindPartOnRayWithIgnoreList(obstructRay, ignoreTable)
+				local obstructPart, obstructPoint, obstructNormal =
+					workspace:FindPartOnRayWithIgnoreList(obstructRay, ignoreTable)
 
 				if obstructPart then
 					local heightOffset = Vector3.new(0, 100, 0)
 					local jumpCheckRay = Ray.new(obstructPoint + moveDir * 0.5 + heightOffset, -heightOffset)
-					local jumpCheckPart, jumpCheckPoint, jumpCheckNormal = workspace:FindPartOnRayWithIgnoreList(jumpCheckRay, ignoreTable)
+					local jumpCheckPart, jumpCheckPoint, jumpCheckNormal =
+						workspace:FindPartOnRayWithIgnoreList(jumpCheckRay, ignoreTable)
 
 					local heightDifference = jumpCheckPoint.Y - currentPosition.Y
 					if heightDifference < 6 and heightDifference > -2 then
@@ -422,7 +435,6 @@ function VRNavigation:OnHeartbeat(dt)
 	end
 end
 
-
 function VRNavigation:OnUserCFrameEnabled()
 	if self:ShouldUseNavigationLaser() then
 		self:BindJumpAction(false)
@@ -434,19 +446,27 @@ function VRNavigation:OnUserCFrameEnabled()
 end
 
 function VRNavigation:Enable(enable)
-
 	self.moveVector = ZERO_VECTOR3
 	self.isJumping = false
 
 	if enable then
-		self.navigationRequestedConn = VRService.NavigationRequested:Connect(function(destinationCFrame, inputUserCFrame) self:OnNavigationRequest(destinationCFrame, inputUserCFrame) end)
-		self.heartbeatConn = RunService.Heartbeat:Connect(function(dt) self:OnHeartbeat(dt) end)
+		self.navigationRequestedConn = VRService.NavigationRequested:Connect(
+			function(destinationCFrame, inputUserCFrame)
+				self:OnNavigationRequest(destinationCFrame, inputUserCFrame)
+			end
+		)
+		self.heartbeatConn = RunService.Heartbeat:Connect(function(dt)
+			self:OnHeartbeat(dt)
+		end)
 
-		ContextActionService:BindAction("MoveThumbstick", (function(actionName, inputState, inputObject) return self:ControlCharacterGamepad(actionName, inputState, inputObject) end),
-			false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Thumbstick1)
+		ContextActionService:BindAction("MoveThumbstick", function(actionName, inputState, inputObject)
+			return self:ControlCharacterGamepad(actionName, inputState, inputObject)
+		end, false, self.CONTROL_ACTION_PRIORITY, Enum.KeyCode.Thumbstick1)
 		ContextActionService:BindActivate(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonR2)
 
-		self.userCFrameEnabledConn = VRService.UserCFrameEnabled:Connect(function() self:OnUserCFrameEnabled() end)
+		self.userCFrameEnabledConn = VRService.UserCFrameEnabled:Connect(function()
+			self:OnUserCFrameEnabled()
+		end)
 		self:OnUserCFrameEnabled()
 
 		VRService:SetTouchpadMode(Enum.VRTouchpad.Left, Enum.VRTouchpadMode.VirtualThumbstick)

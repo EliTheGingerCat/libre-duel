@@ -1,6 +1,7 @@
 --!nonstrict
---[[ Constants ]]--
-local ZERO_VECTOR3 = Vector3.new(0,0,0)
+--[[ Constants ]]
+--
+local ZERO_VECTOR3 = Vector3.new(0, 0, 0)
 local TOUCH_CONTROLS_SHEET = "rbxasset://textures/ui/Input/TouchControlsSheetV2.png"
 
 local DYNAMIC_THUMBSTICK_ACTION_NAME = "DynamicThumbstickAction"
@@ -13,7 +14,7 @@ local MIDDLE_TRANSPARENCIES = {
 	1 - 0.50,
 	1 - 0.40,
 	1 - 0.30,
-	1 - 0.25
+	1 - 0.25,
 }
 local NUM_MIDDLE_IMAGES = #MIDDLE_TRANSPARENCIES
 
@@ -38,7 +39,8 @@ local FlagUtil = require(CommonUtils:WaitForChild("FlagUtil"))
 local FFlagUserAllowAbilityControls = FlagUtil.getUserFlag("UserAllowAbilityControls")
 local FFlagUserAllowAbilityControlsBonus = FlagUtil.getUserFlag("UserAllowAbilityControlsBonus")
 
-local FFlagUserDynamicThumbstickSafeAreaUpdate do
+local FFlagUserDynamicThumbstickSafeAreaUpdate
+do
 	local success, result = pcall(function()
 		return UserSettings():IsUserFeatureEnabled("UserDynamicThumbstickSafeAreaUpdate")
 	end)
@@ -56,7 +58,8 @@ if not LocalPlayer then
 	LocalPlayer = Players.LocalPlayer
 end
 
---[[ The Module ]]--
+--[[ The Module ]]
+--
 local BaseCharacterController = require(script.Parent:WaitForChild("BaseCharacterController"))
 local DynamicThumbstick = setmetatable({}, BaseCharacterController)
 DynamicThumbstick.__index = DynamicThumbstick
@@ -103,9 +106,13 @@ function DynamicThumbstick:GetIsJumping()
 end
 
 function DynamicThumbstick:Enable(enable: boolean?, uiParentFrame): boolean?
-	if enable == nil then return false end			-- If nil, return false (invalid argument)
-	enable = enable and true or false				-- Force anything non-nil to boolean before comparison
-	if self.enabled == enable then return true end	-- If no state change, return true indicating already in requested state
+	if enable == nil then
+		return false
+	end -- If nil, return false (invalid argument)
+	enable = enable and true or false -- Force anything non-nil to boolean before comparison
+	if self.enabled == enable then
+		return true
+	end -- If no state change, return true indicating already in requested state
 
 	if enable then
 		-- Enable
@@ -137,7 +144,9 @@ function DynamicThumbstick:FadeThumbstick(visible: boolean?)
 	if not visible and self.moveTouchObject then
 		return
 	end
-	if self.isFirstTouch then return end
+	if self.isFirstTouch then
+		return
+	end
 
 	if self.startImageFadeTween then
 		self.startImageFadeTween:Cancel()
@@ -152,25 +161,33 @@ function DynamicThumbstick:FadeThumbstick(visible: boolean?)
 	end
 
 	if visible then
-		self.startImageFadeTween = TweenService:Create(self.startImage, ThumbstickFadeTweenInfo, { ImageTransparency = 0 })
+		self.startImageFadeTween =
+			TweenService:Create(self.startImage, ThumbstickFadeTweenInfo, { ImageTransparency = 0 })
 		self.startImageFadeTween:Play()
 
-		self.endImageFadeTween = TweenService:Create(self.endImage, ThumbstickFadeTweenInfo, { ImageTransparency = 0.2 })
+		self.endImageFadeTween =
+			TweenService:Create(self.endImage, ThumbstickFadeTweenInfo, { ImageTransparency = 0.2 })
 		self.endImageFadeTween:Play()
 
 		for i = 1, #self.middleImages do
-			self.middleImageFadeTweens[i] = TweenService:Create(self.middleImages[i], ThumbstickFadeTweenInfo, { ImageTransparency = MIDDLE_TRANSPARENCIES[i] })
+			self.middleImageFadeTweens[i] = TweenService:Create(
+				self.middleImages[i],
+				ThumbstickFadeTweenInfo,
+				{ ImageTransparency = MIDDLE_TRANSPARENCIES[i] }
+			)
 			self.middleImageFadeTweens[i]:Play()
 		end
 	else
-		self.startImageFadeTween = TweenService:Create(self.startImage, ThumbstickFadeTweenInfo, { ImageTransparency = 1 })
+		self.startImageFadeTween =
+			TweenService:Create(self.startImage, ThumbstickFadeTweenInfo, { ImageTransparency = 1 })
 		self.startImageFadeTween:Play()
 
 		self.endImageFadeTween = TweenService:Create(self.endImage, ThumbstickFadeTweenInfo, { ImageTransparency = 1 })
 		self.endImageFadeTween:Play()
 
 		for i = 1, #self.middleImages do
-			self.middleImageFadeTweens[i] = TweenService:Create(self.middleImages[i], ThumbstickFadeTweenInfo, { ImageTransparency = 1 })
+			self.middleImageFadeTweens[i] =
+				TweenService:Create(self.middleImages[i], ThumbstickFadeTweenInfo, { ImageTransparency = 1 })
 			self.middleImageFadeTweens[i]:Play()
 		end
 	end
@@ -200,13 +217,15 @@ function DynamicThumbstick:DoFadeInBackground()
 
 	-- only fade in/out the background once per orientation
 	if playerGui then
-		if playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeLeft or
-			playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeRight then
-				hasFadedBackgroundInOrientation = self.hasFadedBackgroundInLandscape
-				self.hasFadedBackgroundInLandscape = true
+		if
+			playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeLeft
+			or playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeRight
+		then
+			hasFadedBackgroundInOrientation = self.hasFadedBackgroundInLandscape
+			self.hasFadedBackgroundInLandscape = true
 		elseif playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.Portrait then
-				hasFadedBackgroundInOrientation = self.hasFadedBackgroundInPortrait
-				self.hasFadedBackgroundInPortrait = true
+			hasFadedBackgroundInOrientation = self.hasFadedBackgroundInPortrait
+			self.hasFadedBackgroundInPortrait = true
 		end
 	end
 
@@ -225,15 +244,13 @@ function DynamicThumbstick:DoMove(direction: Vector3)
 	if inputAxisMagnitude < self.radiusOfDeadZone then
 		currentMoveVector = ZERO_VECTOR3
 	else
-		currentMoveVector = currentMoveVector.Unit*(
-			1 - math.max(0, (self.radiusOfMaxSpeed - currentMoveVector.Magnitude)/self.radiusOfMaxSpeed)
-		)
+		currentMoveVector = currentMoveVector.Unit
+			* (1 - math.max(0, (self.radiusOfMaxSpeed - currentMoveVector.Magnitude) / self.radiusOfMaxSpeed))
 		currentMoveVector = Vector3.new(currentMoveVector.X, 0, currentMoveVector.Y)
 	end
 
 	self.moveVector = currentMoveVector
 end
-
 
 function DynamicThumbstick:LayoutMiddleImages(startPos: Vector3, endPos: Vector3)
 	local startDist = (self.thumbstickSize / 2) + self.middleSize
@@ -286,12 +303,12 @@ function DynamicThumbstick:BindContextActions()
 
 		if self.isFirstTouch then
 			self.isFirstTouch = false
-			local tweenInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out,0,false,0)
-			TweenService:Create(self.startImage, tweenInfo, {Size = UDim2.new(0, 0, 0, 0)}):Play()
+			local tweenInfo = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0)
+			TweenService:Create(self.startImage, tweenInfo, { Size = UDim2.new(0, 0, 0, 0) }):Play()
 			TweenService:Create(
 				self.endImage,
 				tweenInfo,
-				{Size = UDim2.new(0, self.thumbstickSize, 0, self.thumbstickSize), ImageColor3 = Color3.new(0,0,0)}
+				{ Size = UDim2.new(0, self.thumbstickSize, 0, self.thumbstickSize), ImageColor3 = Color3.new(0, 0, 0) }
 			):Play()
 		end
 
@@ -371,11 +388,14 @@ function DynamicThumbstick:BindContextActions()
 		handleInput,
 		false,
 		DYNAMIC_THUMBSTICK_ACTION_PRIORITY,
-		Enum.UserInputType.Touch)
+		Enum.UserInputType.Touch
+	)
 
-	self.TouchMovedCon = UserInputService.TouchMoved:Connect(function(inputObject: InputObject, _gameProcessedEvent: boolean)
-		inputChanged(inputObject)
-	end)
+	self.TouchMovedCon = UserInputService.TouchMoved:Connect(
+		function(inputObject: InputObject, _gameProcessedEvent: boolean)
+			inputChanged(inputObject)
+		end
+	)
 end
 
 function DynamicThumbstick:UnbindContextActions()
@@ -398,7 +418,7 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 			self.absoluteSizeChangedConn:Disconnect()
 			self.absoluteSizeChangedConn = nil
 		end
-		if FFlagUserAllowAbilityControls then		
+		if FFlagUserAllowAbilityControls then
 			if self.avatarAbilitiesEnabledChangedConn then
 				self.avatarAbilitiesEnabledChangedConn:Disconnect()
 				self.avatarAbilitiesEnabledChangedConn = nil
@@ -412,8 +432,8 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 			self.thumbstickFrame.Size = UDim2.new(1, safeInset, 0.4, safeInset)
 			self.thumbstickFrame.Position = UDim2.new(0, -safeInset, 0.6, 0)
 		else
-			self.thumbstickFrame.Size = UDim2.new(0.4, safeInset, 2/3, safeInset)
-			self.thumbstickFrame.Position = UDim2.new(0, -safeInset, 1/3, 0)
+			self.thumbstickFrame.Size = UDim2.new(0.4, safeInset, 2 / 3, safeInset)
+			self.thumbstickFrame.Position = UDim2.new(0, -safeInset, 1 / 3, 0)
 		end
 	end
 
@@ -431,7 +451,7 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 	self.startImage.Visible = true
 	self.startImage.BackgroundTransparency = 1
 	self.startImage.Image = TOUCH_CONTROLS_SHEET
-	self.startImage.ImageRectOffset = Vector2.new(1,1)
+	self.startImage.ImageRectOffset = Vector2.new(1, 1)
 	self.startImage.ImageRectSize = Vector2.new(144, 144)
 	self.startImage.ImageColor3 = Color3.new(0, 0, 0)
 	self.startImage.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -443,8 +463,8 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 	self.endImage.Visible = true
 	self.endImage.BackgroundTransparency = 1
 	self.endImage.Image = TOUCH_CONTROLS_SHEET
-	self.endImage.ImageRectOffset = Vector2.new(1,1)
-	self.endImage.ImageRectSize =  Vector2.new(144, 144)
+	self.endImage.ImageRectOffset = Vector2.new(1, 1)
+	self.endImage.ImageRectSize = Vector2.new(144, 144)
 	self.endImage.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.endImage.ZIndex = 10
 	self.endImage.Parent = self.thumbstickFrame
@@ -455,7 +475,7 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 		self.middleImages[i].Visible = false
 		self.middleImages[i].BackgroundTransparency = 1
 		self.middleImages[i].Image = TOUCH_CONTROLS_SHEET
-		self.middleImages[i].ImageRectOffset = Vector2.new(1,1)
+		self.middleImages[i].ImageRectOffset = Vector2.new(1, 1)
 		self.middleImages[i].ImageRectSize = Vector2.new(144, 144)
 		self.middleImages[i].ImageTransparency = MIDDLE_TRANSPARENCIES[i]
 		self.middleImages[i].AnchorPoint = Vector2.new(0.5, 0.5)
@@ -493,10 +513,20 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 			if AvatarAbilitiesInterface.isEnabled() then
 				local thumbstickInsetX = isBigScreen and 100 or 64
 				local thumbstickInsetY = isBigScreen and 112 or 64
-				self.startImage.Position = UDim2.new(0, outerRingSize * 0.5 + safeInset + thumbstickInsetX, 1, -outerRingSize * 0.5 - safeInset - thumbstickInsetY)
+				self.startImage.Position = UDim2.new(
+					0,
+					outerRingSize * 0.5 + safeInset + thumbstickInsetX,
+					1,
+					-outerRingSize * 0.5 - safeInset - thumbstickInsetY
+				)
 				self.startImage.Size = UDim2.new(0, outerRingSize, 0, outerRingSize)
 			else
-				self.startImage.Position = UDim2.new(0, self.thumbstickRingSize * 3.3 + safeInset, 1, -self.thumbstickRingSize * 2.8 - safeInset)
+				self.startImage.Position = UDim2.new(
+					0,
+					self.thumbstickRingSize * 3.3 + safeInset,
+					1,
+					-self.thumbstickRingSize * 2.8 - safeInset
+				)
 				self.startImage.Size = UDim2.new(0, outerRingSize, 0, outerRingSize)
 			end
 		else
@@ -516,10 +546,11 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 				self.radiusOfMaxSpeed = RADIUS_OF_MAX_SPEED
 			end
 
-			self.startImage.Position = UDim2.new(0, self.thumbstickRingSize * 3.3 + safeInset, 1, -self.thumbstickRingSize * 2.8 - safeInset)
-			self.startImage.Size = UDim2.new(0, self.thumbstickRingSize  * 3.7, 0, self.thumbstickRingSize  * 3.7)
+			self.startImage.Position =
+				UDim2.new(0, self.thumbstickRingSize * 3.3 + safeInset, 1, -self.thumbstickRingSize * 2.8 - safeInset)
+			self.startImage.Size = UDim2.new(0, self.thumbstickRingSize * 3.7, 0, self.thumbstickRingSize * 3.7)
 		end
-		
+
 		self.endImage.Position = self.startImage.Position
 		self.endImage.Size = UDim2.new(0, self.thumbstickSize * 0.8, 0, self.thumbstickSize * 0.8)
 	end
@@ -527,7 +558,8 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 	ResizeThumbstick()
 	self.absoluteSizeChangedConn = parentFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(ResizeThumbstick)
 	if FFlagUserAllowAbilityControls then
-		self.avatarAbilitiesEnabledChangedConn = AvatarAbilitiesInterface.GetEnabledChangedSignal():Connect(ResizeThumbstick)
+		self.avatarAbilitiesEnabledChangedConn = AvatarAbilitiesInterface.GetEnabledChangedSignal()
+			:Connect(ResizeThumbstick)
 	end
 
 	local CameraChangedConn: RBXScriptConnection? = nil
@@ -562,16 +594,19 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 		if self.tweenInAlphaStart ~= nil then
 			local delta = tick() - self.tweenInAlphaStart
 			local fadeInTime = (self.fadeInAndOutHalfDuration * 2 * self.fadeInAndOutBalance)
-			self.thumbstickFrame.BackgroundTransparency = 1 - FADE_IN_OUT_MAX_ALPHA*math.min(delta/fadeInTime, 1)
+			self.thumbstickFrame.BackgroundTransparency = 1 - FADE_IN_OUT_MAX_ALPHA * math.min(delta / fadeInTime, 1)
 			if delta > fadeInTime then
 				self.tweenOutAlphaStart = tick()
 				self.tweenInAlphaStart = nil
 			end
 		elseif self.tweenOutAlphaStart ~= nil then
 			local delta = tick() - self.tweenOutAlphaStart
-			local fadeOutTime = (self.fadeInAndOutHalfDuration * 2) - (self.fadeInAndOutHalfDuration * 2 * self.fadeInAndOutBalance)
-			self.thumbstickFrame.BackgroundTransparency = 1 - FADE_IN_OUT_MAX_ALPHA + FADE_IN_OUT_MAX_ALPHA*math.min(delta/fadeOutTime, 1)
-			if delta > fadeOutTime  then
+			local fadeOutTime = (self.fadeInAndOutHalfDuration * 2)
+				- (self.fadeInAndOutHalfDuration * 2 * self.fadeInAndOutBalance)
+			self.thumbstickFrame.BackgroundTransparency = 1
+				- FADE_IN_OUT_MAX_ALPHA
+				+ FADE_IN_OUT_MAX_ALPHA * math.min(delta / fadeOutTime, 1)
+			if delta > fadeOutTime then
 				self.tweenOutAlphaStart = nil
 			end
 		end
@@ -596,8 +631,9 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 	end
 
 	local playerGuiChangedConn = nil
-	local originalScreenOrientationWasLandscape =	playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeLeft or
-													playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeRight
+	local originalScreenOrientationWasLandscape = playerGui.CurrentScreenOrientation
+			== Enum.ScreenOrientation.LandscapeLeft
+		or playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeRight
 
 	local function longShowBackground()
 		self.fadeInAndOutHalfDuration = 2.5
@@ -606,9 +642,16 @@ function DynamicThumbstick:Create(parentFrame: GuiBase2d)
 	end
 
 	playerGuiChangedConn = playerGui:GetPropertyChangedSignal("CurrentScreenOrientation"):Connect(function()
-		if (originalScreenOrientationWasLandscape and playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.Portrait) or
-			(not originalScreenOrientationWasLandscape and playerGui.CurrentScreenOrientation ~= Enum.ScreenOrientation.Portrait) then
-
+		if
+			(
+				originalScreenOrientationWasLandscape
+				and playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.Portrait
+			)
+			or (
+				not originalScreenOrientationWasLandscape
+				and playerGui.CurrentScreenOrientation ~= Enum.ScreenOrientation.Portrait
+			)
+		then
 			playerGuiChangedConn:disconnect()
 			longShowBackground()
 

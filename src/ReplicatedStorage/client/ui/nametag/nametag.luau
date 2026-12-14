@@ -87,18 +87,14 @@ const function nametag(props: {
 				TextYAlignment = "Center",
 			}),
 			-- badges get rendered in here later, each one a square frame sized off the container height
-			create_element(
-				"Frame",
-				{
-					AutomaticSize = "X",
-					BackgroundTransparency = 1,
-					BorderSizePixel = 0,
-					LayoutOrder = 1,
-					Name = "badges_container",
-					Size = UDim2.fromScale(0, 1),
-				},
-				create_badge_elements(props.badges)
-			)
+			create_element("Frame", {
+				AutomaticSize = "X",
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				LayoutOrder = 1,
+				Name = "badges_container",
+				Size = UDim2.fromScale(0, 1),
+			}, create_badge_elements(props.badges))
 		),
 		create_element("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 0),

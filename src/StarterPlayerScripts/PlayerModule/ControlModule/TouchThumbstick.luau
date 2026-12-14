@@ -19,10 +19,12 @@ if FFlagUserAllowAbilityControls then
 	AvatarAbilitiesInterface = require(script.Parent:WaitForChild("AvatarAbilitiesInterface"))
 end
 
---[[ Constants ]]--
-local ZERO_VECTOR3 = Vector3.new(0,0,0)
+--[[ Constants ]]
+--
+local ZERO_VECTOR3 = Vector3.new(0, 0, 0)
 local TOUCH_CONTROL_SHEET = "rbxasset://textures/ui/TouchControlsSheet.png"
---[[ The Module ]]--
+--[[ The Module ]]
+--
 local BaseCharacterController = require(script.Parent:WaitForChild("BaseCharacterController"))
 local TouchThumbstick = setmetatable({}, BaseCharacterController)
 TouchThumbstick.__index = TouchThumbstick
@@ -42,9 +44,13 @@ function TouchThumbstick.new()
 	return self
 end
 function TouchThumbstick:Enable(enable: boolean?, uiParentFrame)
-	if enable == nil then return false end			-- If nil, return false (invalid argument)
-	enable = enable and true or false				-- Force anything non-nil to boolean before comparison
-	if self.enabled == enable then return true end	-- If no state change, return true indicating already in requested state
+	if enable == nil then
+		return false
+	end -- If nil, return false (invalid argument)
+	enable = enable and true or false -- Force anything non-nil to boolean before comparison
+	if self.enabled == enable then
+		return true
+	end -- If no state change, return true indicating already in requested state
 
 	self.moveVector = ZERO_VECTOR3
 	self.isJumping = false
@@ -64,7 +70,12 @@ function TouchThumbstick:Enable(enable: boolean?, uiParentFrame)
 end
 function TouchThumbstick:OnInputEnded()
 	self.thumbstickFrame.Position = self.screenPos
-	self.stickImage.Position = UDim2.new(0, self.thumbstickFrame.Size.X.Offset/2 - self.thumbstickSize/4, 0, self.thumbstickFrame.Size.Y.Offset/2 - self.thumbstickSize/4)
+	self.stickImage.Position = UDim2.new(
+		0,
+		self.thumbstickFrame.Size.X.Offset / 2 - self.thumbstickSize / 4,
+		0,
+		self.thumbstickFrame.Size.Y.Offset / 2 - self.thumbstickSize / 4
+	)
 
 	self.moveVector = ZERO_VECTOR3
 	self.isJumping = false
@@ -87,7 +98,7 @@ function TouchThumbstick:Create(parentFrame)
 			self.absoluteSizeChangedConn:Disconnect()
 			self.absoluteSizeChangedConn = nil
 		end
-		if FFlagUserAllowAbilityControls then		
+		if FFlagUserAllowAbilityControls then
 			if self.avatarAbilitiesEnabledChangedConn then
 				self.avatarAbilitiesEnabledChangedConn:Disconnect()
 				self.avatarAbilitiesEnabledChangedConn = nil
@@ -128,21 +139,28 @@ function TouchThumbstick:Create(parentFrame)
 			self.screenPos = UDim2.new(0, buttonInsetX, 1, -self.thumbstickSize - buttonInsetY)
 		else
 			self.thumbstickSize = isSmallScreen and 70 or 120
-			self.screenPos = isSmallScreen and UDim2.new(0, (self.thumbstickSize/2) - 10, 1, -self.thumbstickSize - 20) or
-				UDim2.new(0, self.thumbstickSize/2, 1, -self.thumbstickSize * 1.75)
+			self.screenPos = isSmallScreen
+					and UDim2.new(0, (self.thumbstickSize / 2) - 10, 1, -self.thumbstickSize - 20)
+				or UDim2.new(0, self.thumbstickSize / 2, 1, -self.thumbstickSize * 1.75)
 		end
 
 		self.thumbstickFrame.Size = UDim2.new(0, self.thumbstickSize, 0, self.thumbstickSize)
 		self.thumbstickFrame.Position = self.screenPos
 		outerImage.Size = UDim2.new(0, self.thumbstickSize, 0, self.thumbstickSize)
-		self.stickImage.Size = UDim2.new(0, self.thumbstickSize/2, 0, self.thumbstickSize/2)
-		self.stickImage.Position = UDim2.new(0, self.thumbstickSize/2 - self.thumbstickSize/4, 0, self.thumbstickSize/2 - self.thumbstickSize/4)
+		self.stickImage.Size = UDim2.new(0, self.thumbstickSize / 2, 0, self.thumbstickSize / 2)
+		self.stickImage.Position = UDim2.new(
+			0,
+			self.thumbstickSize / 2 - self.thumbstickSize / 4,
+			0,
+			self.thumbstickSize / 2 - self.thumbstickSize / 4
+		)
 	end
 
 	ResizeThumbstick()
 	self.absoluteSizeChangedConn = parentFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(ResizeThumbstick)
 	if FFlagUserAllowAbilityControls then
-		self.avatarAbilitiesEnabledChangedConn = AvatarAbilitiesInterface.GetEnabledChangedSignal():Connect(ResizeThumbstick)
+		self.avatarAbilitiesEnabledChangedConn = AvatarAbilitiesInterface.GetEnabledChangedSignal()
+			:Connect(ResizeThumbstick)
 	end
 
 	outerImage.Parent = self.thumbstickFrame
@@ -152,8 +170,7 @@ function TouchThumbstick:Create(parentFrame)
 	local deadZone = 0.05
 
 	local function DoMove(direction: Vector2)
-
-		local currentMoveVector = direction / (self.thumbstickSize/2)
+		local currentMoveVector = direction / (self.thumbstickSize / 2)
 
 		-- Scaled Radial Dead Zone
 		local inputAxisMagnitude = currentMoveVector.magnitude
@@ -172,40 +189,62 @@ function TouchThumbstick:Create(parentFrame)
 	local function MoveStick(pos: Vector3)
 		local relativePosition = Vector2.new(pos.X - centerPosition.X, pos.Y - centerPosition.Y)
 		local length = relativePosition.magnitude
-		local maxLength = self.thumbstickFrame.AbsoluteSize.X/2
+		local maxLength = self.thumbstickFrame.AbsoluteSize.X / 2
 		if self.isFollowStick and length > maxLength then
 			local offset = relativePosition.unit * maxLength
 			self.thumbstickFrame.Position = UDim2.new(
-				0, pos.X - self.thumbstickFrame.AbsoluteSize.X/2 - offset.X,
-				0, pos.Y - self.thumbstickFrame.AbsoluteSize.Y/2 - offset.Y)
+				0,
+				pos.X - self.thumbstickFrame.AbsoluteSize.X / 2 - offset.X,
+				0,
+				pos.Y - self.thumbstickFrame.AbsoluteSize.Y / 2 - offset.Y
+			)
 		else
 			length = math.min(length, maxLength)
 			relativePosition = relativePosition.unit * length
 		end
-		self.stickImage.Position = UDim2.new(0, relativePosition.X + self.stickImage.AbsoluteSize.X/2, 0, relativePosition.Y + self.stickImage.AbsoluteSize.Y/2)
+		self.stickImage.Position = UDim2.new(
+			0,
+			relativePosition.X + self.stickImage.AbsoluteSize.X / 2,
+			0,
+			relativePosition.Y + self.stickImage.AbsoluteSize.Y / 2
+		)
 	end
 
 	-- input connections
 	self.thumbstickFrame.InputBegan:Connect(function(inputObject: InputObject)
 		--A touch that starts elsewhere on the screen will be sent to a frame's InputBegan event
 		--if it moves over the frame. So we check that this is actually a new touch (inputObject.UserInputState ~= Enum.UserInputState.Begin)
-		if self.moveTouchObject or inputObject.UserInputType ~= Enum.UserInputType.Touch
-			or inputObject.UserInputState ~= Enum.UserInputState.Begin then
+		if
+			self.moveTouchObject
+			or inputObject.UserInputType ~= Enum.UserInputType.Touch
+			or inputObject.UserInputState ~= Enum.UserInputState.Begin
+		then
 			return
 		end
 
 		self.moveTouchObject = inputObject
-		self.thumbstickFrame.Position = UDim2.new(0, inputObject.Position.X - self.thumbstickFrame.Size.X.Offset/2, 0, inputObject.Position.Y - self.thumbstickFrame.Size.Y.Offset/2)
-		centerPosition = Vector2.new(self.thumbstickFrame.AbsolutePosition.X + self.thumbstickFrame.AbsoluteSize.X/2,
-			self.thumbstickFrame.AbsolutePosition.Y + self.thumbstickFrame.AbsoluteSize.Y/2)
-		local direction = Vector2.new(inputObject.Position.X - centerPosition.X, inputObject.Position.Y - centerPosition.Y)
+		self.thumbstickFrame.Position = UDim2.new(
+			0,
+			inputObject.Position.X - self.thumbstickFrame.Size.X.Offset / 2,
+			0,
+			inputObject.Position.Y - self.thumbstickFrame.Size.Y.Offset / 2
+		)
+		centerPosition = Vector2.new(
+			self.thumbstickFrame.AbsolutePosition.X + self.thumbstickFrame.AbsoluteSize.X / 2,
+			self.thumbstickFrame.AbsolutePosition.Y + self.thumbstickFrame.AbsoluteSize.Y / 2
+		)
+		local direction =
+			Vector2.new(inputObject.Position.X - centerPosition.X, inputObject.Position.Y - centerPosition.Y)
 	end)
 
 	self.onTouchMovedConn = UserInputService.TouchMoved:Connect(function(inputObject: InputObject, isProcessed: boolean)
 		if inputObject == self.moveTouchObject then
-			centerPosition = Vector2.new(self.thumbstickFrame.AbsolutePosition.X + self.thumbstickFrame.AbsoluteSize.X/2,
-				self.thumbstickFrame.AbsolutePosition.Y + self.thumbstickFrame.AbsoluteSize.Y/2)
-			local direction = Vector2.new(inputObject.Position.X - centerPosition.X, inputObject.Position.Y - centerPosition.Y)
+			centerPosition = Vector2.new(
+				self.thumbstickFrame.AbsolutePosition.X + self.thumbstickFrame.AbsoluteSize.X / 2,
+				self.thumbstickFrame.AbsolutePosition.Y + self.thumbstickFrame.AbsoluteSize.Y / 2
+			)
+			local direction =
+				Vector2.new(inputObject.Position.X - centerPosition.X, inputObject.Position.Y - centerPosition.Y)
 			DoMove(direction)
 			MoveStick(inputObject.Position)
 		end
