@@ -446,19 +446,37 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	player_map[player] = nil
 end)
-export type network_inventory_slot = ({
+export type network_inventory = ({ ({
 	["kind"]: "empty",
 } | {
 	["kind"]: "item",
 	["item_id"]: (string),
 	["amount"]: (number),
 	["data"]: ((unknown)),
+}) })
+export type username = (string)
+export type mode_stats = ({
+	["wins"]: (number),
+	["goals"]: (number),
+	["kills"]: (number),
+	["losses"]: (number),
+	["deaths"]: (number),
 })
 export type rank_point = ({
 	["time"]: (number),
 	["rank"]: (number),
 })
 export type guild_id = (string)
+export type entity = ((Player) | (string))
+export type inventory_action = ("swap_items" | "move_item" | "quick_move")
+export type guild_info_changes = ({
+	["name"]: ((string)?),
+	["tag"]: ((string)?),
+	["description"]: ((string)?),
+	["icon"]: ((string)?),
+	["banner"]: ((string)?),
+	["discord_invite"]: ((string)?),
+})
 export type guild_snapshot = ({
 	["id"]: (string),
 	["owner_id"]: (number),
@@ -504,6 +522,19 @@ export type guild_snapshot = ({
 		["rank"]: (number),
 	}) }),
 })
+export type action_result = ({
+	["ok"]: (boolean),
+	["error"]: ((string)?),
+})
+export type user_id = (number)
+export type network_inventory_slot = ({
+	["kind"]: "empty",
+} | {
+	["kind"]: "item",
+	["item_id"]: (string),
+	["amount"]: (number),
+	["data"]: ((unknown)),
+})
 export type guild_info_input = ({
 	["name"]: (string),
 	["tag"]: (string),
@@ -511,37 +542,6 @@ export type guild_info_input = ({
 	["icon"]: (string),
 	["banner"]: (string),
 	["discord_invite"]: (string),
-})
-export type user_id = (number)
-export type guild_info_changes = ({
-	["name"]: ((string)?),
-	["tag"]: ((string)?),
-	["description"]: ((string)?),
-	["icon"]: ((string)?),
-	["banner"]: ((string)?),
-	["discord_invite"]: ((string)?),
-})
-export type inventory_action = ("swap_items" | "move_item" | "quick_move")
-export type mode_stats = ({
-	["wins"]: (number),
-	["goals"]: (number),
-	["kills"]: (number),
-	["losses"]: (number),
-	["deaths"]: (number),
-})
-export type username = (string)
-export type entity = ((Player) | (string))
-export type network_inventory = ({ ({
-	["kind"]: "empty",
-} | {
-	["kind"]: "item",
-	["item_id"]: (string),
-	["amount"]: (number),
-	["data"]: ((unknown)),
-}) })
-export type action_result = ({
-	["ok"]: (boolean),
-	["error"]: ((string)?),
 })
 
 local function send_events()
