@@ -17,6 +17,11 @@ const function settings_definitions(): ()
 		icon = "rbxassetid://80524814855827",
 	})
 	settings_registry.register_category({
+		id = "controls",
+		text = "Controls",
+		icon = "rbxassetid://80524814855827",
+	})
+	settings_registry.register_category({
 		id = "visuals",
 		text = "Visuals",
 		icon = "rbxassetid://121337450209631",

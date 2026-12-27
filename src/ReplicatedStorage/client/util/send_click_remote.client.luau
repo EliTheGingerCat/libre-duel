@@ -1,21 +1,21 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-const GAMEPAD_KEYBINDS = require(script.Parent.GAMEPAD_KEYBINDS)
-const KEYBINDS = require(script.Parent.KEYBINDS)
+const gamepad_keybinds = require(script.Parent.gamepad_keybinds)
+const keybinds = require(script.Parent.keybinds)
 const zap_client_network = require(ReplicatedStorage.client.network.zap_client_network)
 
 type click_type = "attack" | "use"
 
 const CLICK_TYPES: { [Enum.UserInputType]: click_type } = {
-	[KEYBINDS.tool_attack] = "attack",
-	[KEYBINDS.tool_use] = "use",
+	[keybinds.tool_attack] = "attack",
+	[keybinds.tool_use] = "use",
 }
 
 -- trigger pulls count towards the server's cps check like a mouse click would
 const GAMEPAD_CLICK_TYPES: { [Enum.KeyCode]: click_type } = {
-	[GAMEPAD_KEYBINDS.tool_attack] = "attack",
-	[GAMEPAD_KEYBINDS.tool_use] = "use",
+	[gamepad_keybinds.tool_attack] = "attack",
+	[gamepad_keybinds.tool_use] = "use",
 }
 
 const function on_input_began(input: InputObject): ()

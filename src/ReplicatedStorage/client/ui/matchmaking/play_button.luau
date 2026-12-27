@@ -2,7 +2,7 @@ const ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
-const GAMEPAD_KEYBINDS = require(ReplicatedStorage.client.util.GAMEPAD_KEYBINDS)
+const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 const HUD_DEFAULTS = require(script.Parent.Parent.hud.HUD_DEFAULTS)
 local React = require(ReplicatedStorage.Packages.react)
 local button = require(script.Parent.Parent.components.buttons.button)
@@ -52,7 +52,7 @@ const function play_button(props: use_editable_hud.props)
 	const game_is_active = use_game_is_active()
 	local factor = use_viewport_scale()
 	-- the glyph is white, so the button tints it green like the normal icon
-	const play_glyph_image = use_gamepad_glyph_image(GAMEPAD_KEYBINDS.play)
+	const play_glyph_image = use_gamepad_glyph_image(gamepad_keybinds.play)
 	const is_gamepad = use_input_device() == "gamepad"
 	local inventory_open, set_inventory_open = React.useState(inventory_state.enabled)
 
@@ -81,7 +81,7 @@ const function play_button(props: use_editable_hud.props)
 			GAMEPAD_PLAY_ACTION,
 			open_mode_selector_from_gamepad,
 			false,
-			GAMEPAD_KEYBINDS.play
+			gamepad_keybinds.play
 		)
 
 		const function unbind(): ()

@@ -4,9 +4,9 @@ local RunService = game:GetService("RunService")
 
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
-const GAMEPAD_KEYBINDS = require(ReplicatedStorage.client.util.GAMEPAD_KEYBINDS)
+const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 const HUD_DEFAULTS = require(script.Parent.Parent.hud.HUD_DEFAULTS)
-const KEYBINDS = require(ReplicatedStorage.client.util.KEYBINDS)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 const LOCATION_DEFAULT = require(ReplicatedStorage.shared.ui.LOCATION_DEFAULT)
 local React = require(ReplicatedStorage.Packages.react)
 const get_ping = require(ReplicatedStorage.client.ping.get_ping)
@@ -217,8 +217,8 @@ end
 
 const function tablist(props: use_editable_hud.props)
 	local content_ref = use_editable_hud(tablist, props)
-	const held_key = use_if_key_held(KEYBINDS.tablist)
-	const held_gamepad = use_if_key_held(GAMEPAD_KEYBINDS.tablist)
+	const held_key = use_if_key_held(keybinds.tablist)
+	const held_gamepad = use_if_key_held(gamepad_keybinds.tablist)
 	const held = held_key or held_gamepad
 	local defaults = HUD_DEFAULTS.Tablist
 	local position = defaults.position + UDim2.fromOffset(0, defaults.stack_offset * use_viewport_scale())

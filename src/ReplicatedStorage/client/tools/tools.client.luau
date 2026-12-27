@@ -8,11 +8,11 @@ const client_inventory_util = require(ReplicatedStorage.client.inventory.client_
 const create_tool_button = require(script.Parent.create_tool_button)
 const eat_cake = require(script.Parent.cake.eat_cake)
 const editor_state = require(ReplicatedStorage.client.ui.hud.editor.editor_state)
-const GAMEPAD_KEYBINDS = require(ReplicatedStorage.client.util.GAMEPAD_KEYBINDS)
+const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 const get_cycled_slot = require(script.Parent.get_cycled_slot)
 const get_slot_tool = require(script.Parent.get_slot_tool)
 const inventory_state = require(ReplicatedStorage.client.ui.inventory.inventory_state)
-const KEYBINDS = require(ReplicatedStorage.client.util.KEYBINDS)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 const mine_cube = require(script.Parent.pickaxe.mine_cube)
 const mode_selector_state = require(ReplicatedStorage.client.ui.matchmaking.mode_selector_state)
 const open_mode_selector = require(script.Parent.mode_selector.open_mode_selector)
@@ -27,18 +27,18 @@ const zap_client_network = require(ReplicatedStorage.client.network.zap_client_n
 const local_player = Players.LocalPlayer
 
 const INPUT_TO_BUTTON: { [Enum.UserInputType]: string } = {
-	[KEYBINDS.tool_attack] = "attack",
-	[KEYBINDS.tool_use] = "use",
+	[keybinds.tool_attack] = "attack",
+	[keybinds.tool_use] = "use",
 }
 
 const GAMEPAD_KEY_TO_BUTTON: { [Enum.KeyCode]: string } = {
-	[GAMEPAD_KEYBINDS.tool_attack] = "attack",
-	[GAMEPAD_KEYBINDS.tool_use] = "use",
+	[gamepad_keybinds.tool_attack] = "attack",
+	[gamepad_keybinds.tool_use] = "use",
 }
 
 const GAMEPAD_KEY_TO_SLOT_STEP: { [Enum.KeyCode]: number } = {
-	[GAMEPAD_KEYBINDS.slot_next] = 1,
-	[GAMEPAD_KEYBINDS.slot_previous] = -1,
+	[gamepad_keybinds.slot_next] = 1,
+	[gamepad_keybinds.slot_previous] = -1,
 }
 
 const TOOL_BUTTONS: { [string]: create_tool_button.tool_button } = {
@@ -85,7 +85,7 @@ end
 client_inventory_util.on_change:Connect(on_inventory_change)
 tool_state.on_select_requested:Connect(set_tool)
 
-local key_to_slot = table_flip(KEYBINDS.slot)
+local key_to_slot = table_flip(keybinds.slot)
 
 const function get_input_button(input: InputObject): string?
 	return INPUT_TO_BUTTON[input.UserInputType] or GAMEPAD_KEY_TO_BUTTON[input.KeyCode]

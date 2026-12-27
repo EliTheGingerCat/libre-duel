@@ -3,7 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-const GAMEPAD_KEYBINDS = require(ReplicatedStorage.client.util.GAMEPAD_KEYBINDS)
+const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 const MODE_DEFINITIONS = require(ReplicatedStorage.shared.modes.MODE_DEFINITIONS)
 local React = require(ReplicatedStorage.Packages.react)
 local editor_state = require(script.Parent.Parent.hud.editor.editor_state)
@@ -70,7 +70,7 @@ const function use_mode_selector(): {
 			close_from_gamepad,
 			false,
 			Enum.ContextActionPriority.High.Value,
-			GAMEPAD_KEYBINDS.menu_close
+			gamepad_keybinds.menu_close
 		)
 
 		const function unbind(): ()

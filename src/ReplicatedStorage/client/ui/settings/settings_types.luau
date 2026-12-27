@@ -39,7 +39,7 @@ type text = {
 	id: string,
 	category: string,
 	text: string,
-	kind: "text" | "dropdown",
+	kind: "text" | "dropdown" | "character",
 	visible: (() -> boolean)?,
 	parent: string?,
 	default: string,

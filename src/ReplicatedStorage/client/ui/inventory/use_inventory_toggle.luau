@@ -2,8 +2,8 @@ local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-const GAMEPAD_KEYBINDS = require(ReplicatedStorage.client.util.GAMEPAD_KEYBINDS)
-const KEYBINDS = require(ReplicatedStorage.client.util.KEYBINDS)
+const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 local React = require(ReplicatedStorage.Packages.react)
 local client_inventory_util = require(ReplicatedStorage.client.inventory.client_inventory_util)
 local editor_state = require(script.Parent.Parent.hud.editor.editor_state)
@@ -49,7 +49,7 @@ const function use_inventory_toggle(): boolean
 			if processed or UserInputService:GetFocusedTextBox() ~= nil then
 				return
 			end
-			if input.KeyCode == KEYBINDS.inventory or input.KeyCode == GAMEPAD_KEYBINDS.inventory then
+			if input.KeyCode == keybinds.inventory or input.KeyCode == gamepad_keybinds.inventory then
 				inventory_state.set_enabled(not inventory_state.enabled)
 				update()
 			elseif input.KeyCode == Enum.KeyCode.Escape then
@@ -95,7 +95,7 @@ const function use_inventory_toggle(): boolean
 			close_from_gamepad,
 			false,
 			Enum.ContextActionPriority.High.Value,
-			GAMEPAD_KEYBINDS.menu_close
+			gamepad_keybinds.menu_close
 		)
 
 		const function unbind(): ()
