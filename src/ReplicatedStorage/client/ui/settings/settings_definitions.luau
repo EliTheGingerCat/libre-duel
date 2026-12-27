@@ -1,3 +1,4 @@
+const Workspace = game:GetService("Workspace")
 local editor_state = require(script.Parent.Parent.hud.editor.editor_state)
 local settings_registry = require(script.Parent.settings_registry)
 
@@ -51,6 +52,20 @@ const function settings_definitions(): ()
 			maximum = 400,
 			step = 10,
 			suffix = "%",
+			on_changed = function(value)
+				Workspace.CurrentCamera.FieldOfView = value
+			end
+		},
+		{
+			category = "visuals",
+			id = "fov",
+			kind = "slider",
+			text = "Field of view",
+			default = 80,
+			minimum = 30,
+			maximum = 120,
+			step = 1,
+			suffix = " deg",
 		},
 	}
 	for _, entry in entries do
