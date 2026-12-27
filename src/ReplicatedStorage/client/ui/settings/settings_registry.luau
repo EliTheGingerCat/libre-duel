@@ -32,6 +32,7 @@ const function register(entry: entry)
 			break
 		end
 	end
+
 	assert(found, "Unknown settings category: " .. entry.category)
 	local parent = entry.parent :: string?
 	assert(parent == nil or by_id[parent], "Unknown parent setting for: " .. entry.id)
@@ -39,6 +40,7 @@ const function register(entry: entry)
 	if default ~= nil then
 		settings_value.validate(entry, default)
 	end
+
 	by_id[entry.id] = entry
 	values[entry.id] = default
 	table.insert(entries, entry)

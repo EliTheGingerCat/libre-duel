@@ -39,13 +39,24 @@ type text = {
 	id: string,
 	category: string,
 	text: string,
-	kind: "text" | "dropdown" | "character",
+	kind: "text" | "dropdown",
 	visible: (() -> boolean)?,
 	parent: string?,
 	default: string,
 	on_changed: ((string) -> ())?,
 	icon: string?,
 	options: { option }?,
+}
+
+type character = {
+	id: string,
+	category: string,
+	text: string,
+	kind: "character",
+	visible: (() -> boolean)?,
+	parent: string?,
+	default: string,
+	on_changed: ((string) -> ())?,
 }
 
 type slider = {
@@ -74,6 +85,6 @@ type colour = {
 	on_changed: ((colour_value) -> ())?,
 }
 
-export type entry = message | action | toggle | text | slider | colour
+export type entry = message | action | toggle | text | slider | colour | character
 
 return {}

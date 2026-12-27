@@ -1,15 +1,9 @@
 local settings_types = require(script.Parent.settings_types)
 
+const components_with_defaults = {"switch", "checkbox", "text", "dropdown", "slider", "colour"}
 const function default(entry: settings_types.entry): settings_types.value?
-	if
-		entry.kind == "switch"
-		or entry.kind == "checkbox"
-		or entry.kind == "text"
-		or entry.kind == "dropdown"
-		or entry.kind == "slider"
-		or entry.kind == "colour"
-	then
-		return entry.default
+	if table.find(components_with_defaults, entry.kind) then
+		return entry.default :: {any}
 	end
 	return nil
 end

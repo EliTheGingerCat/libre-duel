@@ -1,4 +1,4 @@
-const KEYBINDS = {
+local keybinds = {
 	change_camera_perspective = Enum.KeyCode.R,
 	components_showcase = Enum.KeyCode.C,
 	debug_local = Enum.KeyCode.P,
@@ -26,4 +26,4 @@ const KEYBINDS = {
 	player_sneak = Enum.KeyCode.LeftShift,
 }
 
-return KEYBINDS
+return keybinds

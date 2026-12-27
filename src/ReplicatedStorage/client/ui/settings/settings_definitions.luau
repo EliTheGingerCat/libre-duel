@@ -1,3 +1,6 @@
+const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
+const snake_to_pascal_with_spaces = require(ReplicatedStorage.client.util.snake_to_pascal_with_spaces)
 local editor_state = require(script.Parent.Parent.hud.editor.editor_state)
 local settings_registry = require(script.Parent.settings_registry)
 
@@ -32,7 +35,7 @@ const function settings_definitions(): ()
 		icon = "rbxassetid://126734453814705",
 		bottom = true,
 	})
-	local entries: { settings_registry.entry } = {
+	const entries: { settings_registry.entry } = {
 		{
 			category = "interface",
 			id = "hud_editor",
@@ -53,6 +56,28 @@ const function settings_definitions(): ()
 			suffix = "%",
 		},
 	}
+
+	-- the empty strings are defined later, i just don't wanna anger the type checker
+	const keybind_entry: settings_registry.entry = {
+		category = "keybinds",
+		id = "",
+		kind = "character",
+		text = "",
+		default = "",
+	}
+
+	for keybind, keycode in keybinds do
+		const template = table.clone(keybind_entry)
+
+		template.id = "keybind_"..tostring(keybind)
+		template.text = snake_to_pascal_with_spaces(keybind)
+		template.default = keycode
+		template.on_activated = function(new_bind)
+			keybinds[keybind] = new_bind
+		end
+		settings_registry.register(template)
+	end
+
 	for _, entry in entries do
 		settings_registry.register(entry)
 	end
