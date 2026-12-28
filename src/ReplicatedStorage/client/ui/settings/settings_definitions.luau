@@ -52,9 +52,6 @@ const function settings_definitions(): ()
 			maximum = 400,
 			step = 10,
 			suffix = "%",
-			on_changed = function(value)
-				Workspace.CurrentCamera.FieldOfView = value
-			end
 		},
 		{
 			category = "visuals",
@@ -66,6 +63,10 @@ const function settings_definitions(): ()
 			maximum = 120,
 			step = 1,
 			suffix = " deg",
+			on_changed = function(value)
+				Workspace.CurrentCamera.FieldOfView = value
+				print(`me to le ice {value}`)
+			end
 		},
 	}
 	for _, entry in entries do
