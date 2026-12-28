@@ -2,7 +2,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-const KEYBINDS = require(ReplicatedStorage.client.util.KEYBINDS)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 local React = require(ReplicatedStorage.Packages.react)
 local get_slot_at_position = require(script.Parent.get_slot_at_position)
 local inventory_logic = require(ReplicatedStorage.shared.inventory.inventory_logic)
@@ -40,7 +40,7 @@ export type inventory_input = {
 	flights: { flight },
 }
 
-local key_to_slot = table_flip(KEYBINDS.slot)
+local key_to_slot = table_flip(keybinds.slot)
 
 const function increment(current: number): number
 	return current + 1

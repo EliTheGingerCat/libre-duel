@@ -1,6 +1,6 @@
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const KEYBINDS = require(ReplicatedStorage.client.util.KEYBINDS)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 const PLACEHOLDER_PLAYER_PROFILE = require(script.Parent.PLACEHOLDER_PLAYER_PROFILE)
 const React = require(ReplicatedStorage.Packages.react)
 const player_profile_menu = require(script.Parent.Parent.player_profile.player_profile_menu)
@@ -17,7 +17,7 @@ const PLACEHOLDER_ACTIONS: player_profile_types.actions = {
 }
 
 const function player_profile_preview()
-	const enabled, set_enabled = use_studio_preview_toggle(KEYBINDS.player_profile_preview)
+	const enabled, set_enabled = use_studio_preview_toggle(keybinds.player_profile_preview)
 	const viewer_is_self, set_viewer_is_self = React.useState(false)
 	const function close(): ()
 		set_enabled(false)

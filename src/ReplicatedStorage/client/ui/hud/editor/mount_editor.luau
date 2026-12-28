@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
-const KEYBINDS = require(script.Parent.Parent.Parent.Parent.util.KEYBINDS)
+const keybinds = require(script.Parent.Parent.Parent.Parent.util.keybinds)
 local create_widget = require(script.Parent.editor_widget)
 local editor_drag = require(script.Parent.editor_drag)
 local editor_state = require(script.Parent.editor_state)
@@ -267,7 +267,7 @@ const function mount_editor(screen: ScreenGui, set_content_visible: (boolean) ->
 		toggle_editor,
 		false,
 		Enum.ContextActionPriority.High.Value + 1,
-		KEYBINDS.hud_editor
+		keybinds.hud_editor
 	)
 	local unsubscribe = hud_registry.subscribe(sync_widgets)
 	local unsubscribe_requests = editor_state.on_requested(on_requested)
