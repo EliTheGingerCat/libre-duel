@@ -65,7 +65,6 @@ const function settings_definitions(): ()
 			suffix = " deg",
 			on_changed = function(value)
 				Workspace.CurrentCamera.FieldOfView = value
-				print(`me to le ice {value}`)
 			end
 		},
 	}
