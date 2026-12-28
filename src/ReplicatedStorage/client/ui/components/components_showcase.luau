@@ -1,6 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const KEYBINDS = require(ReplicatedStorage.client.util.KEYBINDS)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 local React = require(ReplicatedStorage.Packages.react)
 local big_button = require(script.Parent.buttons.big_button)
 local button = require(script.Parent.buttons.button)
@@ -23,7 +23,7 @@ local warning_text = require(script.Parent.text.warning_text)
 local create_element = React.createElement
 
 const function components_showcase()
-	local held = use_if_key_held(KEYBINDS.components_showcase)
+	local held = use_if_key_held(keybinds.components_showcase)
 	local dismissed, set_dismissed = React.useState(false)
 	const function reset_dismissed()
 		set_dismissed(false)

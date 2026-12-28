@@ -1,6 +1,6 @@
 local UserInputService = game:GetService("UserInputService")
 
-const KEYBINDS = require(script.Parent.KEYBINDS)
+const keybinds = require(script.Parent.keybinds)
 
 local debug_enabled = true
 
@@ -12,7 +12,7 @@ const function debug_print(...: any): ()
 end
 
 const function on_input_began(input: InputObject): ()
-	if input.KeyCode == KEYBINDS.debug_local then
+	if input.KeyCode == keybinds.debug_local then
 		debug_enabled = not debug_enabled
 
 		if debug_enabled then
