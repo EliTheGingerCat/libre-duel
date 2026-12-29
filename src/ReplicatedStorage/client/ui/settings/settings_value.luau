@@ -27,6 +27,8 @@ const function validate(entry: settings_types.entry, value: settings_types.value
 				and value.alpha <= 1,
 			"Expected a colour and alpha for " .. entry.id
 		)
+	elseif entry.kind == "character" then
+		assert(typeof(value) == "EnumItem" and value.EnumType == Enum.KeyCode, "Characters can only take keycodes")
 	else
 		error("Setting has no value: " .. entry.id)
 	end
@@ -49,6 +51,12 @@ const function changed(entry: settings_types.entry, value: settings_types.value)
 		if entry.on_changed then
 			entry.on_changed(value :: settings_types.colour_value)
 		end
+	elseif entry.kind == "character" then
+		if entry.on_changed then
+			entry.on_changed(value :: any)
+		end
+	else
+		warn("WARNING: you forgot to handle the changed event for a (presumably) new setting type. Bailing.")
 	end
 end
 

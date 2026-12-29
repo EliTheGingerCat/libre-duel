@@ -1,6 +1,6 @@
 export type category = { id: string, text: string, icon: string, bottom: boolean? }
 export type colour_value = { colour: Color3, alpha: number }
-export type value = boolean | number | string | colour_value
+export type value = boolean | number | string | colour_value | Enum.KeyCode
 export type option = { text: string, colour: Color3? }
 
 type message = {

@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
 local React = require(ReplicatedStorage.Packages.react)
+const character_input = require(ReplicatedStorage.client.ui.components.inputs.character_input)
 local big_button = require(script.Parent.Parent.components.buttons.big_button)
 local button = require(script.Parent.Parent.components.buttons.button)
 local check_box = require(script.Parent.Parent.components.inputs.check_box)
@@ -79,6 +80,13 @@ const function setting_row(props: { entry: settings_registry.entry, order: numbe
 			round = if entry.kind == "checkbox" then entry.round else nil,
 			on_changed = changed,
 		})
+	elseif entry.kind == "character" then
+		height = 64
+		label = false
+		control = create_element(
+			character_input,
+			{ description_text = entry.text, placeholder_character = value or entry.default, on_changed = changed }
+		)
 	end
 	local inline = entry.kind == "switch" or entry.kind == "checkbox" or entry.kind == "colour"
 	local boxed = inline or entry.kind == "slider" or props.children ~= nil
