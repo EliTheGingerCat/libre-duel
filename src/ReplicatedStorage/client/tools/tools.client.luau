@@ -8,10 +8,10 @@ const client_inventory_util = require(ReplicatedStorage.client.inventory.client_
 const create_tool_button = require(script.Parent.create_tool_button)
 const eat_cake = require(script.Parent.cake.eat_cake)
 const editor_state = require(ReplicatedStorage.client.ui.hud.editor.editor_state)
-const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 const get_cycled_slot = require(script.Parent.get_cycled_slot)
 const get_slot_tool = require(script.Parent.get_slot_tool)
 const inventory_state = require(ReplicatedStorage.client.ui.inventory.inventory_state)
+const key_code_to_hotbar_slot = require(ReplicatedStorage.client.util.key_code_to_hotbar_slot)
 const keybinds = require(ReplicatedStorage.client.util.keybinds)
 const mine_cube = require(script.Parent.pickaxe.mine_cube)
 const mode_selector_state = require(ReplicatedStorage.client.ui.matchmaking.mode_selector_state)
@@ -19,7 +19,6 @@ const open_mode_selector = require(script.Parent.mode_selector.open_mode_selecto
 const place_cube = require(script.Parent.cube.place_cube)
 const pull_bow = require(script.Parent.bow.pull_bow)
 const STARTING_LOADOUT = require(ReplicatedStorage.shared.inventory.STARTING_LOADOUT)
-const table_flip = require(ReplicatedStorage.client.util.table_flip)
 const tool_state = require(script.Parent.tool_state)
 const tool_types = require(ReplicatedStorage.shared.tools.tool_types)
 const zap_client_network = require(ReplicatedStorage.client.network.zap_client_network)
@@ -27,18 +26,18 @@ const zap_client_network = require(ReplicatedStorage.client.network.zap_client_n
 const local_player = Players.LocalPlayer
 
 const INPUT_TO_BUTTON: { [Enum.UserInputType]: string } = {
-	[keybinds.tool_attack] = "attack",
-	[keybinds.tool_use] = "use",
+	[keybinds.tool_attack.keyboard_mouse] = "attack",
+	[keybinds.tool_use.keyboard_mouse] = "use",
 }
 
 const GAMEPAD_KEY_TO_BUTTON: { [Enum.KeyCode]: string } = {
-	[gamepad_keybinds.tool_attack] = "attack",
-	[gamepad_keybinds.tool_use] = "use",
+	[keybinds.tool_attack.controller] = "attack",
+	[keybinds.tool_use.controller] = "use",
 }
 
 const GAMEPAD_KEY_TO_SLOT_STEP: { [Enum.KeyCode]: number } = {
-	[gamepad_keybinds.slot_next] = 1,
-	[gamepad_keybinds.slot_previous] = -1,
+	[keybinds.slot_next.controller] = 1,
+	[keybinds.slot_previous.controller] = -1,
 }
 
 const TOOL_BUTTONS: { [string]: create_tool_button.tool_button } = {
@@ -84,8 +83,6 @@ end
 
 client_inventory_util.on_change:Connect(on_inventory_change)
 tool_state.on_select_requested:Connect(set_tool)
-
-local key_to_slot = table_flip(keybinds.slot)
 
 const function get_input_button(input: InputObject): string?
 	return INPUT_TO_BUTTON[input.UserInputType] or GAMEPAD_KEY_TO_BUTTON[input.KeyCode]
@@ -134,7 +131,7 @@ const function on_input_began(input: InputObject, game_processed: boolean): ()
 		return
 	end
 
-	local slot: number? = key_to_slot[input.KeyCode]
+	local slot: number? = key_code_to_hotbar_slot[input.KeyCode]
 	if slot ~= nil then
 		set_tool(slot)
 	end

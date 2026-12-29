@@ -4,9 +4,7 @@ local RunService = game:GetService("RunService")
 
 const COLOURS = require(ReplicatedStorage.shared.ui.COLOURS)
 const FONTS = require(ReplicatedStorage.shared.ui.FONTS)
-const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 const HUD_DEFAULTS = require(script.Parent.Parent.hud.HUD_DEFAULTS)
-const keybinds = require(ReplicatedStorage.client.util.keybinds)
 const LOCATION_DEFAULT = require(ReplicatedStorage.shared.ui.LOCATION_DEFAULT)
 local React = require(ReplicatedStorage.Packages.react)
 const get_ping = require(ReplicatedStorage.client.ping.get_ping)
@@ -17,13 +15,12 @@ local scale = require(script.Parent.Parent.components.layout.scale)
 local shadow = require(script.Parent.Parent.components.decoration.shadow)
 local use_editable_hud = require(script.Parent.Parent.hud.use_editable_hud)
 local tablist_state = require(script.Parent.tablist_state)
-local use_if_key_held = require(script.Parent.Parent.components.hooks.use_if_key_held)
+local use_if_action_held = require(script.Parent.Parent.components.hooks.use_if_action_held)
 local use_viewport_scale = require(script.Parent.Parent.components.hooks.use_viewport_scale)
 const zap_client_network = require(ReplicatedStorage.client.network.zap_client_network)
 const blur = require(ReplicatedStorage.client.ui.components.decoration.blur)
 
 local create_element = React.createElement
-local local_player = Players.LocalPlayer
 local use_effect = React.useEffect
 local use_state = React.useState
 
@@ -217,9 +214,8 @@ end
 
 const function tablist(props: use_editable_hud.props)
 	local content_ref = use_editable_hud(tablist, props)
-	const held_key = use_if_key_held(keybinds.tablist)
-	const held_gamepad = use_if_key_held(gamepad_keybinds.tablist)
-	const held = held_key or held_gamepad
+	const held_key = use_if_action_held("tablist")
+	const held = held_key
 	local defaults = HUD_DEFAULTS.Tablist
 	local position = defaults.position + UDim2.fromOffset(0, defaults.stack_offset * use_viewport_scale())
 	local pinned, set_pinned = use_state(tablist_state.pinned)

@@ -59,22 +59,33 @@ const function settings_definitions(): ()
 
 	-- the empty strings are defined later, i just don't wanna anger the type checker
 	const keybind_entry: settings_registry.entry = {
-		category = "keybinds",
+		category = "controls",
 		id = "",
 		kind = "character",
 		text = "",
 		default = "",
+		on_activated = function() end,
 	}
 
-	for keybind, keycode in keybinds do
+	for keybind, bind in keybinds do
+		-- slot is an array of hotbar binds, so it has no single keyboard key to rebind here
+		if keybind == "slot" then
+			continue
+		end
+		const keyboard_mouse = bind.keyboard_mouse
+		if typeof(keyboard_mouse) ~= "EnumItem" or keyboard_mouse.EnumType ~= Enum.KeyCode then
+			continue
+		end
+
 		const template = table.clone(keybind_entry)
 
-		template.id = "keybind_"..tostring(keybind)
+		template.id = "keybind_" .. tostring(keybind)
 		template.text = snake_to_pascal_with_spaces(keybind)
-		template.default = keycode
-		template.on_activated = function(new_bind)
-			keybinds[keybind] = new_bind
+		template.default = keyboard_mouse
+		const function set_keyboard_mouse(new_bind: Enum.KeyCode): ()
+			bind.keyboard_mouse = new_bind
 		end
+		template.on_changed = set_keyboard_mouse
 		settings_registry.register(template)
 	end
 

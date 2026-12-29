@@ -12,7 +12,7 @@ const function debug_print(...: any): ()
 end
 
 const function on_input_began(input: InputObject): ()
-	if input.KeyCode == keybinds.debug_local then
+	if input.KeyCode == keybinds.debug_local.keyboard_mouse then
 		debug_enabled = not debug_enabled
 
 		if debug_enabled then

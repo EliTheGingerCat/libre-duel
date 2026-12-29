@@ -30,7 +30,7 @@ const PLACEHOLDER_ACTIONS: guild_types.actions = {
 }
 
 const function guild_menu_preview()
-	const enabled, set_enabled = use_studio_preview_toggle(keybinds.guild_menu_preview)
+	const enabled, set_enabled = use_studio_preview_toggle(keybinds.guild_menu_preview.keyboard_mouse :: Enum.KeyCode)
 	const has_guild, set_has_guild = React.useState(true)
 	const invites = use_placeholder_invites()
 	const function close(): ()

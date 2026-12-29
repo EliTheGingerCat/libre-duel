@@ -3,7 +3,6 @@ const UserInputService = game:GetService("UserInputService")
 
 const third_person_util = require(script.Parent.camera_perspective_util)
 const keybinds = require(ReplicatedStorage.client.util.keybinds)
-const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
 
 const function on_input_began(input: InputObject, game_processed: boolean): ()
 	if game_processed then
@@ -12,8 +11,8 @@ const function on_input_began(input: InputObject, game_processed: boolean): ()
 
 	if
 		not (
-			input.KeyCode == keybinds.change_camera_perspective
-			or input.KeyCode == gamepad_keybinds.change_camera_perspective
+			input.KeyCode == keybinds.change_camera_perspective.keyboard_mouse
+			or input.KeyCode == keybinds.change_camera_perspective.controller
 		)
 	then
 		return

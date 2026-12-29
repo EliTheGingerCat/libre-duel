@@ -16,14 +16,14 @@ local saturation_slider = require(script.Parent.colour_picker.saturation_slider)
 local slider = require(script.Parent.inputs.slider)
 local switch = require(script.Parent.inputs.switch)
 local text_input = require(script.Parent.inputs.text_input)
-local use_if_key_held = require(script.Parent.hooks.use_if_key_held)
+local use_if_action_held = require(script.Parent.hooks.use_if_action_held)
 local value_slider = require(script.Parent.colour_picker.value_slider)
 local warning_text = require(script.Parent.text.warning_text)
 
 local create_element = React.createElement
 
 const function components_showcase()
-	local held = use_if_key_held(keybinds.components_showcase)
+	local held = use_if_action_held("components_showcase")
 	local dismissed, set_dismissed = React.useState(false)
 	const function reset_dismissed()
 		set_dismissed(false)

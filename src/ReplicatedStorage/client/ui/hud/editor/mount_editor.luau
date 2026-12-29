@@ -267,7 +267,7 @@ const function mount_editor(screen: ScreenGui, set_content_visible: (boolean) ->
 		toggle_editor,
 		false,
 		Enum.ContextActionPriority.High.Value + 1,
-		keybinds.hud_editor
+		keybinds.hud_editor.keyboard_mouse
 	)
 	local unsubscribe = hud_registry.subscribe(sync_widgets)
 	local unsubscribe_requests = editor_state.on_requested(on_requested)

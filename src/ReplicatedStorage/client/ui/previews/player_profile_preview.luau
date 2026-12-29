@@ -17,7 +17,8 @@ const PLACEHOLDER_ACTIONS: player_profile_types.actions = {
 }
 
 const function player_profile_preview()
-	const enabled, set_enabled = use_studio_preview_toggle(keybinds.player_profile_preview)
+	const enabled, set_enabled =
+		use_studio_preview_toggle(keybinds.player_profile_preview.keyboard_mouse :: Enum.KeyCode)
 	const viewer_is_self, set_viewer_is_self = React.useState(false)
 	const function close(): ()
 		set_enabled(false)

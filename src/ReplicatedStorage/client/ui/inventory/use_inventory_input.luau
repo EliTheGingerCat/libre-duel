@@ -2,12 +2,11 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-const keybinds = require(ReplicatedStorage.client.util.keybinds)
+const key_code_to_hotbar_slot = require(ReplicatedStorage.client.util.key_code_to_hotbar_slot)
 local React = require(ReplicatedStorage.Packages.react)
 local get_slot_at_position = require(script.Parent.get_slot_at_position)
 local inventory_logic = require(ReplicatedStorage.shared.inventory.inventory_logic)
 local scale_animation_time = require(script.Parent.Parent.effects.scale_animation_time)
-local table_flip = require(ReplicatedStorage.client.util.table_flip)
 local viewed_inventory = require(ReplicatedStorage.client.inventory.viewed_inventory)
 
 -- Moving further than this between press and release counts as a drag instead of a click.
@@ -39,8 +38,6 @@ export type inventory_input = {
 	shake_count: number,
 	flights: { flight },
 }
-
-local key_to_slot = table_flip(keybinds.slot)
 
 const function increment(current: number): number
 	return current + 1
@@ -240,7 +237,7 @@ const function use_inventory_input(window_ref: { current: GuiObject? }, enabled:
 				on_mouse_down(Vector2.new(input.Position.X, input.Position.Y))
 				return
 			end
-			const hotbar_slot: number? = key_to_slot[input.KeyCode]
+			const hotbar_slot: number? = key_code_to_hotbar_slot[input.KeyCode]
 			if hotbar_slot ~= nil then
 				on_number_key(hotbar_slot)
 			end

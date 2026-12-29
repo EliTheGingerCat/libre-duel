@@ -10,7 +10,7 @@ const function on_input(input: InputObject, game_processed: boolean): ()
 	if game_processed then
 		return nil
 	end
-	if input.KeyCode ~= keybinds.toggle_mouse_lock then
+	if input.KeyCode ~= keybinds.toggle_mouse_lock.keyboard_mouse then
 		return nil
 	end
 

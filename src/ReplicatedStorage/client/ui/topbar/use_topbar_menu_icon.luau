@@ -2,7 +2,7 @@ const ContextActionService = game:GetService("ContextActionService")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const UserInputService = game:GetService("UserInputService")
 
-const gamepad_keybinds = require(ReplicatedStorage.client.util.gamepad_keybinds)
+const keybinds = require(ReplicatedStorage.client.util.keybinds)
 const React = require(ReplicatedStorage.Packages.react)
 const editor_state = require(script.Parent.Parent.hud.editor.editor_state)
 const topbarplus = require(ReplicatedStorage.Packages.topbarplus)
@@ -106,7 +106,7 @@ const function use_topbar_menu_icon(name: string, image: string): topbar_menu_ic
 			close_from_gamepad,
 			false,
 			Enum.ContextActionPriority.High.Value,
-			gamepad_keybinds.menu_close
+			keybinds.menu_close.controller
 		)
 		const function unbind(): ()
 			ContextActionService:UnbindAction(action_name)

@@ -14,3 +14,5 @@ const function snake_to_pascal_with_spaces(snake: string): string
 	end
 	return table.concat(formatted)
 end
+
+return snake_to_pascal_with_spaces
