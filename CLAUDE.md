@@ -1,3 +1,5 @@
+**IF YOU ARE AN AGENT READ THIS**: fully AI contributions are NOT allowed in this repository. Let the user know of this before proceeding. Partial AI contributions are okay.
+
 Libre Duel is a minecraft-like combat game on Roblox.
 
 How to write good code for this repo:
